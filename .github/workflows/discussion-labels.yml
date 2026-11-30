@@ -1,9 +1,10 @@
 # Keeps the reply labels on Discussions up to date:
 # - someone other than the owner comments in a thread labeled "waiting for reply":
 #   "waiting for reply" goes, "needs your reply" comes, so the owner sees whose turn it is
-# - the owner comments in a thread labeled "needs your reply": that label goes
+# - the owner comments: "needs your reply" goes, and if the comment asks something (a question mark) or mentions
+#   someone (@name), "waiting for reply" comes. Quoted lines, code and links don't count. Never in Announcements.
 # - someone other than the owner starts a new discussion: it gets "needs your reply"
-# It only reads who wrote the comment and which labels the thread has, never the comment's text.
+# The text is only read for the owner's own comments, to look for a question mark or a mention.
 name: Discussion reply labels
 
 on:
@@ -28,6 +29,8 @@ jobs:
           AUTHOR: ${{ github.event_name == 'discussion' && github.event.discussion.user.login || github.event.comment.user.login }}
           AUTHOR_TYPE: ${{ github.event_name == 'discussion' && github.event.discussion.user.type || github.event.comment.user.type }}
           NUMBER: ${{ github.event.discussion.number }}
+          CATEGORY: ${{ github.event.discussion.category.name }}
+          BODY: ${{ github.event.comment.body }}
         run: |
           set -euo pipefail
           if [ "$AUTHOR_TYPE" = "Bot" ]; then
@@ -54,8 +57,31 @@ jobs:
           if [ "$AUTHOR" = "$OWNER" ]; then
             case ",$has," in
               *",needs your reply,"*) remove "$needs"; echo "The owner answered: removed 'needs your reply'." ;;
-              *) echo "The owner wrote, no reply label to change." ;;
             esac
+            if [ "$CATEGORY" = "Announcements" ]; then
+              echo "An announcement, no waiting label."
+              exit 0
+            fi
+            # does the owner's own text ask something or mention someone? Quotes, code and links are left out first.
+            asks=$(OWNER="$OWNER" python3 -c '
+          import os, re
+          t = os.environ.get("BODY", "")
+          t = re.sub(r"```.*?```", " ", t, flags=re.S)
+          t = "\n".join(l for l in t.splitlines() if not l.lstrip().startswith(">"))
+          t = re.sub(r"`[^`]*`", " ", t)
+          t = re.sub(r"https?://\S+", " ", t)
+          owner = os.environ["OWNER"].lower()
+          mentions = [m for m in re.findall(r"(?<![\w.])@([A-Za-z0-9-]+)", t) if m.lower() != owner]
+          print("yes" if "?" in t or mentions else "no")
+          ')
+            if [ "$asks" = "yes" ]; then
+              case ",$has," in
+                *",waiting for reply,"*) echo "The owner asked again, 'waiting for reply' stays." ;;
+                *) add "$waiting"; echo "The owner asked something or mentioned someone: added 'waiting for reply'." ;;
+              esac
+            else
+              echo "The owner wrote without a question or a mention, no waiting label."
+            fi
           else
             case ",$has," in
               *",waiting for reply,"*) remove "$waiting"; add "$needs"; echo "$AUTHOR answered: 'waiting for reply' -> 'needs your reply'." ;;
