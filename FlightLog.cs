@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace NOTacMap
 {
-	// The flight log for beta testers: one plain text file per flight in BepInEx/NOTacMap-logs, the newest 20 kept. It stays on
+	// The flight log, off by default, for finding bugs: one plain text file per flight in BepInEx/NOTacMap-logs, the newest 20 kept. It stays on
 	// this PC; a tester sends a file only by attaching it to a GitHub issue or the discussion themselves. Every part can be
 	// switched off in F1 > NOTacMap > Flight log, where a box says what is written, how and where.
 	// Never written: player names (only unit types), chat, server names, network addresses, the phone link's secret, pictures.
@@ -48,7 +48,7 @@ namespace NOTacMap
 			config = cfg;
 			var about = new ConfigurationManagerAttributes { Order = 100, HideDefaultButton = true, CustomDrawer = _ => DrawInfo() };
 			config.Bind("Flight log", "About", "", new ConfigDescription("What the flight log records, how and where.", null, about));
-			on = config.Bind("Flight log", "On", true, new ConfigDescription("Write a flight log for beta testing (one text file per flight in BepInEx/NOTacMap-logs, on this PC only). Open the box above to see exactly what is in it.", null, new ConfigurationManagerAttributes { Order = 90, DispName = "Flight log on" }));
+			on = config.Bind("Flight log", "On", false, new ConfigDescription("Write a flight log to help find bugs (one text file per flight in BepInEx/NOTacMap-logs, on this PC only, nothing is sent). Off by default. Open the box above to see exactly what is in it.", null, new ConfigurationManagerAttributes { Order = 90, DispName = "Flight log on" }));
 			errors = Part("Errors", "Problems the mod runs into, with the time.", 80);
 			performance = Part("Performance", "Once a minute: how long the map update takes, how many units and how much data, and the game's frame time.", 79);
 			screens = Part("Screens", "When a screen opens the map: this PC or another device, secure link or not, and how many are connected. Never an address.", 78);

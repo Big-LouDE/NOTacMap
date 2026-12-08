@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.4.0
+
+Added
+- Your radar on the map (DISPLAY > Your radar): a thin violet outline of your radar's range from the game, a cone where it looks or a circle for an all-round radar. It lights up once each time your radar really scans, or a sweep line can be picked instead. It is gone while your radar is off. Idea from SHiFTDeL3TE
+- New finds: an aircraft your radar just found gets a violet line from you and DETECTED for its first 3 scans, then a small bracket. One off the screen gets its tag at the edge, with name and distance. Ground units and ships your radar or eyes see get a bracket
+- Radar warning lines like on the game's own map, in the game's colors: red while a radar is locked on you, yellow when it found you, faint when it only swept over you (the faint ones can be switched off)
+- STATS: this life, this round and all time, with kills, assists, deaths and K/D, what you destroyed, missiles shot down, best life and best round, K/D per plane, what killed you most and what your sensors found. It opens by itself when a round ends and with the game's scoreboard (Esc). It reads the game's own kill messages through a read-only HarmonyX hook. All-time numbers are kept apart for singleplayer and multiplayer in BepInEx/config/NOTacMap-stats.json, with unit types only, no player names
+- Map keys for flying without the mouse: F1 > NOTacMap > Keys has Combat or All, Zoom in and Zoom out. Press Set, then any key or a button on a joystick, HOTAS or gamepad. Nothing is set at first, so nothing clashes with the game. DISPLAY > Keys > Follow the keys decides per device whether a map follows them
+- PlayStation controllers: touchpad swipes and a press on the left or right half of the pad work as map keys too (needs Steam Input off for the game)
+- Measuring tool (BRAA): press on a unit and drag. A line to the pointer shows bearing and range, and over an aircraft it reads like a BRAA call with altitude and aspect (hot 0-30, flank 31-70, beam 71-120, drag 121-180 degrees). An aircraft your side hasn't seen for a while shows its last known altitude, marked (old), and no aspect. Ships and ground units get bearing and range. Idea and spec from Hollow-Ruin
+- DISPLAY > After you let go: the measuring line fades after 1 to 5 seconds (2 by default), or stays until you tap again and keeps measuring
+- FILTER: a Neutral units box in Unit types. Idea from SHiFTDeL3TE
+- FILTER: while a Combat view hides units, the FILTER button is amber and a bar at the bottom says how many are hidden, with SHOW ALL
+- Flight log, off by default: switch it on in F1 > NOTacMap > Flight log to write one plain text file per flight to BepInEx/NOTacMap-logs (the newest 20 kept), for sending with a bug report. The same place says exactly what it writes, has a switch per part and a button that opens the folder. It never writes player names, chat, server names, network addresses, the phone link's secret or pictures, and nothing is sent anywhere
+
+Changed
+- Info card: enemy aircraft show altitude, speed and heading too, while your side has fresh info on them, like the game's own map tooltip
+- LAST POSITION only shows when you lose the aircraft: a crash, a shootdown or an ejection. Leaving it after a landing leaves no mark
+- A Combat view is not kept over a restart any more: when the map opens your own boxes are back, so the map never changes by itself
+- Fair play hides the radar outline and the marks on your finds, which the game's map does not draw. The warning lines stay, they are the game's own
+
+Fixed
+- Opening a section in a panel no longer scrolls the panel back to the top
+- The last pressed corner button no longer stays thick and green after its panel closes
+- Back to My choice in FILTER clears the Combat bar at once
+
 ## 1.3.0
 
 Added

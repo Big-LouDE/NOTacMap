@@ -12,13 +12,14 @@ A live second-screen map for [Nuclear Option](https://store.steampowered.com/app
 - Missile locks show as a pink line and ring. With several missiles out, the closest one gets the label and the rest are small rings (+N). If a missile loses its lock on an aircraft, a ring shows where it was and the line snaps
 - Weapon range ring: a circle at your weapon's base range that turns into a cone along your heading once you mark a target. The range matches the cockpit HUD. When a marked target is inside the cone the map tells you: a tinted cone, closing brackets, arrows to turn and the distance still to go
 - FILTER presets, including a Combat view that reads your weapons and shows only what they can hit. Distance rings and a scale bar. Units in meters or feet, or following the game
-- Who fired at you (ATTACKER, kept for 30 seconds after the missile is gone), jamming like the game's own map (JAMMED, the line to the jammer, YOUR JAMMER ON, RADAR DESTROYED), an info card on tap or hover, and LAST POSITION where you lost your aircraft
+- Who fired at you (ATTACKER, kept for 30 seconds after the missile is gone), jamming like the game's own map (JAMMED, the line to the jammer, YOUR JAMMER ON, RADAR DESTROYED), an info card on tap or hover, and LAST POSITION where you crashed, were shot down or ejected
 - Nuclear blast radius from the game's own numbers, and for unguided bombs the impact point, meant to match the cockpit's pipper, with a ring for the blast
 - The map can turn so that your heading is up. Under DISPLAY the icons can be the game's own, and the sea follows the coast in the Water color and carries on past the map's edge
 - Fair play: one switch that hides what your cockpit doesn't show you
 - Your radar: a thin violet outline of your radar's range from the game, a cone or a circle, that lights up each time your radar really scans. Aircraft your radar just found get a line and DETECTED for a few scans, then a bracket, and enemy radars on you show as the game's own warning lines
 - STATS: this life, this round and all time, with kills, assists, deaths, K/D per plane and what your sensors found. It opens by itself when a round ends and with the game's scoreboard (Esc)
 - Map keys for flying without the mouse: Combat or All, zoom in and zoom out on any key, or on a joystick, HOTAS or gamepad button (F1 > NOTacMap > Keys). On a PlayStation controller the touchpad works too
+- Measuring tool: press on a unit and drag for bearing and range to the pointer. Over an aircraft it reads like a BRAA call, with altitude and aspect (hot, flank, beam, drag). It fades out after you let go, or stays until you tap again (DISPLAY)
 - A MENU button at the top right holds fullscreen, rotate (for a phone or tablet) and devices. An optional pulse (off by default) lights the screen edge once when a missile starts coming at you
 - Runway approach lines, and fading trails behind moving units. FILTER picks which kinds of trails show, and the grid can be switched off too
 - FILTER and DISPLAY (top right) control what's shown, how it looks, and the colors. A dark outline on text keeps labels readable over the terrain (switch it off in DISPLAY). Tap the legend to open or close it, and the Help button next to it explains the symbols and the settings
@@ -94,7 +95,7 @@ A few things live in the BepInEx config instead, `BepInEx/config/com.bigloude.no
 
 **Where is the log?** In `BepInEx/LogOutput.log` in the game folder. The lines with NOTacMap say what the mod is doing and why a request was turned away. It never contains your phone link.
 
-**Flight log (test versions).** In a beta, the mod also writes one plain text file per flight to `BepInEx/NOTacMap-logs`, the newest 20 kept. F1 > NOTacMap > Flight log says exactly what is in it, can switch it off part by part, and has a button that opens the folder. It never writes player names, chat, server names, network addresses, the phone link's secret or pictures, and nothing is sent anywhere. To help with a bug, drag the file of that flight into an issue or the Discussions. GitHub issues are public, so read the file before you attach it. A normal release has no flight log, or has it off.
+**Flight log (off by default).** To help find a bug, you can switch on a flight log in F1 > NOTacMap > Flight log. It writes one plain text file per flight to `BepInEx/NOTacMap-logs`, the newest 20 kept. The same place says exactly what is in it, can switch it off part by part, and has a button that opens the folder. It never writes player names, chat, server names, network addresses, the phone link's secret or pictures, and nothing is sent anywhere. To help with a bug, drag the file of that flight into an issue or the Discussions. GitHub issues are public, so read the file before you attach it.
 
 ## Feedback and bugs
 
