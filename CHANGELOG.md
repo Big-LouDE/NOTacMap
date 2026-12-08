@@ -24,7 +24,6 @@ Changed
 Fixed
 - Opening a section in a panel no longer scrolls the panel back to the top
 - The last pressed corner button no longer stays thick and green after its panel closes
-- Back to My choice in FILTER clears the Combat bar at once
 
 ## 1.3.0
 

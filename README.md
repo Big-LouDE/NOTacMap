@@ -95,7 +95,7 @@ A few things live in the BepInEx config instead, `BepInEx/config/com.bigloude.no
 
 **Where is the log?** In `BepInEx/LogOutput.log` in the game folder. The lines with NOTacMap say what the mod is doing and why a request was turned away. It never contains your phone link.
 
-**Flight log (off by default).** To help find a bug, you can switch on a flight log in F1 > NOTacMap > Flight log. It writes one plain text file per flight to `BepInEx/NOTacMap-logs`, the newest 20 kept. The same place says exactly what is in it, can switch it off part by part, and has a button that opens the folder. It never writes player names, chat, server names, network addresses, the phone link's secret or pictures, and nothing is sent anywhere. To help with a bug, drag the file of that flight into an issue or the Discussions. GitHub issues are public, so read the file before you attach it.
+**Flight log (off by default).** To help find a bug, you can switch on a flight log in F1 > NOTacMap > Flight log. It writes one plain text file per flight to `BepInEx/NOTacMap-logs`, the newest 20 kept. The same place says exactly what is in it, can switch it off part by part, and has a button that opens the folder. It never writes player names, chat, server names, network addresses, the phone link's secret or pictures, and nothing is sent anywhere. To send one, drag the file of that flight into an issue or the Discussions. GitHub issues are public, so read the file before you attach it.
 
 ## Feedback and bugs
 

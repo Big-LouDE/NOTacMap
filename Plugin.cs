@@ -466,8 +466,12 @@ namespace NOTacMap
 			}
 
 			DumpThemeOnce();
-			RadarCheck.TryOnce();
-			RadarCheck.Watch();
+			// the radar check writes a lot to the BepInEx log (every find, a status line every 20 s): only in test builds
+			if (BuildLabel.Length > 0)
+			{
+				RadarCheck.TryOnce();
+				RadarCheck.Watch();
+			}
 			OwnRadar.Update();
 			FlightLog.Update(OwnRadar.Watched, server.ScreenCount, controls.Presses());
 			Stats.Update(OwnRadar.Watched);
