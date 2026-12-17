@@ -62,15 +62,24 @@ namespace NOTacMap
 		internal static void Init(Harmony harmony)
 		{
 			Load();
+			bool kills = false, credits = false;
 			try
 			{
 				foreach (MethodInfo m in typeof(MessageManager).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
 				{
-					if (m.Name.StartsWith("UserCode_RpcKillMessage", StringComparison.Ordinal) && m.GetParameters().Length == 3)
+					if (m.Name.StartsWith("UserCode_RpcKillMessage", StringComparison.Ordinal) && m.GetParameters().Length >= 3)   // 0.35 added a fourth, the cause
+					{
 						harmony.Patch(m, prefix: new HarmonyMethod(typeof(Stats).GetMethod(nameof(KillFeedPrefix), BindingFlags.Static | BindingFlags.NonPublic)));
-					else if (m.Name.StartsWith("UserCode_TargetCreditMessage", StringComparison.Ordinal) && m.GetParameters().Length == 4)
+						kills = true;
+					}
+					else if (m.Name.StartsWith("UserCode_TargetCreditMessage", StringComparison.Ordinal) && m.GetParameters().Length >= 4)
+					{
 						harmony.Patch(m, prefix: new HarmonyMethod(typeof(Stats).GetMethod(nameof(CreditPrefix), BindingFlags.Static | BindingFlags.NonPublic)));
+						credits = true;
+					}
 				}
+				if (!kills || !credits)
+					Plugin.Log.LogWarning("NOTacMap: the game's kill messages look different in this version, kills and deaths may not be counted.");
 			}
 			catch (Exception ex)
 			{
@@ -91,7 +100,7 @@ namespace NOTacMap
 			catch (Exception) { /* never break the game's message */ }
 		}
 
-		// RpcKillMessage(PersistentID killerID, PersistentID killedID, KillType): something died, the killer did the most damage.
+		// RpcKillMessage(PersistentID killerID, PersistentID killedID, KillType, KillCause since 0.35): something died, the killer did the most damage.
 		private static void KillFeedPrefix(PersistentID __0, PersistentID __1, KillType __2)
 		{
 			try { KillFeed(__0, __1, __2); }

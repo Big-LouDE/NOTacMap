@@ -25,7 +25,7 @@ A second-screen map for Nuclear Option. Made first for HOTAS pilots: it follows 
 - A MENU button at the top right holds fullscreen, rotate (for a phone or tablet) and devices. An optional pulse (off by default) lights the screen edge once when a missile starts coming at you
 - Runway approach lines, and fading trails behind moving units. FILTER picks which kinds of trails show, and the grid can be switched off too
 - FILTER and DISPLAY (top right) control what's shown, how it looks, and the colors. Saved to a `settings.json` next to the plugin. A dark outline on text keeps labels readable over the terrain (switch it off in DISPLAY). Tap the legend to open or close it, and the Help button next to it explains the symbols and the settings. Heads up if you stream: teammates' real Steam names are shown on the map by default. Untick "Use real names instead of callsigns" in DISPLAY and they get random callsigns instead.
-- The background map comes from the game's own terrain texture, so any map works. Pan, zoom, and a button to recenter on you
+- The background map comes from the game's own pictures of the map, so any map works. Pan, zoom, and a button to recenter on you
 - Optional LAN mode to open the map on a phone or tablet on your home network. Off by default, touch works. An experimental secure link (HTTPS) lets the phone keep its screen on
 - Light on frame rate: redraws slowly when idle, speeds up when you pan or zoom, and sleeps while the tab is hidden
 

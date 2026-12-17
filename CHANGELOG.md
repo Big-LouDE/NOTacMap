@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.1
+
+For Nuclear Option 0.35 (Cold Front).
+
+Added
+- Inverno Highlands: the map shows the mountains as a relief with light and shadow, with snow on the highest peaks. The game's terrain picture has empty parts on this map, so this one is painted from the picture of the game's own map screen. The shading is only roughly the height, don't use it to judge whether you clear a mountain
+- The C-75 Mercator and Q-4D Hammerhead are known as planes
+
+Fixed
+- Kills and deaths count in STATS again. The game's kill message changed in 0.35. LAST POSITION uses the same message to notice a crash on the ground, so that works again too
+- Land on an inland map like Inverno Highlands is no longer painted as sea
+- Changing the mission while the map stays open no longer draws long lines across the map. They were trails from units of the old mission
+
 ## 1.4.0
 
 Added

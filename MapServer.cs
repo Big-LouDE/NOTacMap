@@ -880,6 +880,24 @@ namespace NOTacMap
 					return;
 				}
 
+				if (path == "/mapgame.png")
+				{
+					// the game's own map picture, only there when the terrain picture has holes
+					byte[] gamePng = MapImageCapture.GamePng;
+					if (gamePng == null)
+					{
+						context.Response.StatusCode = 404;
+						context.Response.Close();
+						return;
+					}
+					context.Response.ContentType = "image/png";
+					context.Response.Headers.Add("Cache-Control", "no-store");
+					context.Response.ContentLength64 = gamePng.Length;
+					context.Response.OutputStream.Write(gamePng, 0, gamePng.Length);
+					context.Response.Close();
+					return;
+				}
+
 				if (path == "/uniticon")
 				{
 					// The map icon of one kind of unit, taken from the running game (see UnitIconCapture). 404: not taken yet, ask again

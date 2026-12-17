@@ -23,9 +23,9 @@ namespace NOTacMap
     {
         public static FakeLog Log = new FakeLog();
         public static string ThemeJson = null;
-        public const string PluginVersion = "1.4.0";
+        public const string PluginVersion = "1.4.1";
         public const string BuildLabel = "";
-        public const string TestedGameVersion = "0.34.6";
+        public const string TestedGameVersion = "0.35";
         public static string GameVersion = "0.35.1";
     }
     internal static class UnitIconCapture
@@ -44,6 +44,7 @@ namespace NOTacMap
     {
         public static byte[] Png = null;
         public static byte[] WaterPng = null;
+        public static byte[] GamePng = null;
         public static float MapSizeX = 0, MapSizeY = 0;
         public static string MapName = "";
         public static int OffsetX = 80000, OffsetY = 80000;
@@ -996,6 +997,14 @@ internal static class Program
             byte[] waterBytes = await r.Content.ReadAsByteArrayAsync();
             Check("H /mapwater.png gives the depth map as a png", (int)r.StatusCode == 200 && r.Content.Headers.ContentType.MediaType == "image/png" && waterBytes.Length == 4 && waterBytes[0] == 9);
             MapImageCapture.WaterPng = null;
+            // the game's own map picture: only there when the terrain picture has holes
+            r = await Send("GET", H + "/mapgame.png");
+            Check("H /mapgame.png is a 404 when the terrain picture is whole", (int)r.StatusCode == 404);
+            MapImageCapture.GamePng = new byte[] { 7, 7, 1 };
+            r = await Send("GET", H + "/mapgame.png");
+            byte[] gameBytes = await r.Content.ReadAsByteArrayAsync();
+            Check("H /mapgame.png gives the game's map picture as a png", (int)r.StatusCode == 200 && r.Content.Headers.ContentType.MediaType == "image/png" && gameBytes.Length == 3 && gameBytes[2] == 1);
+            MapImageCapture.GamePng = null;
             MapImageCapture.OffsetX = 80000;
             MapImageCapture.Png = null;
             MapImageCapture.MapName = "";

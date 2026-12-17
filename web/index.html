@@ -2823,7 +2823,7 @@ const factionColor = {
 const HELICOPTER_KEYWORDS = ['Ibis', 'Chicane', 'Tarantula', 'Knockout'];
 const PLANE_KEYWORDS = [
   'Cricket', 'Compass', 'Vagrant', 'Brawler', 'Revoker', 'Vortex', 'Ifrit',
-  'Medusa', 'Darkreach', 'Alkyon', 'CargoJet',
+  'Medusa', 'Darkreach', 'Alkyon', 'CargoJet', 'Mercator', 'Hammerhead',
   'Strike Raptor', 'King Viper', 'Shrike', 'Eclipse', 'Chimera', 'Cavalier',
   'MiG-15', 'Ternion', 'Nighthawk'
 ];
@@ -2991,30 +2991,131 @@ function loadDepthMask(w, h) {
       const d = x.getImageData(0, 0, w, h).data;
       const mask = new Uint8Array(w * h);
       for (let p = 0, i = 0; p < mask.length; p++, i += 4) if (d[i] < DEPTH_SEA_BELOW) mask[p] = 1;
-      // The four corners of a map are open sea. If they are not in this depth map, it is not made the way this was
-      // tested with, and the sea color is used instead.
-      const corners = [0, w - 1, (h - 1) * w, h * w - 1];
-      resolve(corners.every(k => mask[k]) ? mask : null);
+      // An inland map (Inverno Highlands) has land at its corners, so those say nothing. Only a depth map that is
+      // sea almost everywhere is not made the way this was tested with, and then the sea color is used instead.
+      let sea = 0;
+      for (let p = 0; p < mask.length; p++) sea += mask[p];
+      resolve(sea < mask.length * 0.97 ? mask : null);
     };
     img.onerror = () => resolve(null);
     img.src = '/mapwater.png?' + Date.now();
   });
 }
 
-bgImage.onload = () => {
-  const src = bgImage.src;
-  loadDepthMask(bgImage.naturalWidth, bgImage.naturalHeight).then(depthMask => {
-    if (bgImage.src !== src) return;   // the map changed while the depth map was loading
-    processMapImage(depthMask);
+// A terrain picture with holes in it (Inverno Highlands): the plugin then also sends the picture of the game's own map screen
+// (/mapgame.png, gray on black: the brighter the higher, roads and towns bright too). It is turned into a relief like on a printed
+// map: the ground color of the terrain picture, rock higher up, snow on the peaks, and light from the north west. The brightness
+// is only roughly the height, good for seeing the mountains and nothing more.
+const GAME_PICTURE_MAX = 2048;
+const RELIEF_VALLEY = [100, 112, 78], RELIEF_ROCK = [176, 140, 112], RELIEF_SNOW = [240, 240, 242], RELIEF_TOWN = [196, 184, 166];
+const RELIEF_SHADE = 0.03;      // strength of the light and shadow
+const RELIEF_TOP = 95;          // the brightness where the peaks begin
+
+// The gray values of a picture after shrinking it to size and stretching it back: a blur that is cheap on a phone.
+function blurredGray(picture, w, h, size) {
+  const small = document.createElement('canvas');
+  small.width = size; small.height = Math.max(1, Math.round(size * h / w));
+  const sx = small.getContext('2d');
+  sx.imageSmoothingQuality = 'high';
+  sx.drawImage(picture, 0, 0, small.width, small.height);
+  const big = document.createElement('canvas');
+  big.width = w; big.height = h;
+  const bx = big.getContext('2d', { willReadFrequently: true });
+  bx.imageSmoothingQuality = 'high';
+  bx.drawImage(small, 0, 0, w, h);
+  const d = bx.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h);
+  for (let p = 0, i = 0; p < out.length; p++, i += 4) out[p] = d[i];
+  return out;
+}
+
+// The average ground color of the terrain picture for each of its rows (Inverno is greener in the north and sandy in the south),
+// without the one flat color of the holes, and smoothed so that no stripes show.
+function groundColors(terrain) {
+  const w = 128, h = 128, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingEnabled = false;
+  x.drawImage(terrain, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, counts = new Map();
+  for (let i = 0; i < d.length; i += 4) { const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; counts.set(k, (counts.get(k) || 0) + 1); }
+  const flat = [...counts].reduce((m, e) => e[1] > m[1] ? e : m)[0];
+  const rows = [];
+  for (let y = 0; y < h; y++) {
+    const sum = [0, 0, 0, 0];
+    for (let yy = Math.max(0, y - 14); yy <= Math.min(h - 1, y + 14); yy++) {
+      for (let i = yy * w * 4, e = i + w * 4; i < e; i += 4) {
+        if ((d[i] << 16 | d[i + 1] << 8 | d[i + 2]) === flat) continue;
+        sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; sum[3]++;
+      }
+    }
+    rows.push(sum[3] ? [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]] : [flat >> 16, flat >> 8 & 255, flat & 255]);
+  }
+  return rows;
+}
+
+function paintRelief(picture, terrain) {
+  const k = Math.min(1, GAME_PICTURE_MAX / Math.max(picture.naturalWidth, picture.naturalHeight));
+  const w = Math.round(picture.naturalWidth * k), h = Math.round(picture.naturalHeight * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(picture, 0, 0, w, h);
+  const data = x.getImageData(0, 0, w, h), d = data.data;
+  const near = blurredGray(c, w, h, Math.round(w / 4)), wide = blurredGray(c, w, h, Math.round(w / 48)), region = blurredGray(c, w, h, 24);
+  const ground = groundColors(terrain);
+  const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  // a town is bright on low ground, a peak is bright among other high ground
+  const heightAt = p => Math.min(near[p], wide[p] + 30);
+  for (let y = 0, p = 0; y < h; y++) {
+    const gy = clamp((y + 0.5) / h * ground.length - 0.5, 0, ground.length - 1), g0 = ground[Math.floor(gy)], g1 = ground[Math.ceil(gy)], gf = gy % 1;
+    const up = y > 1 ? -2 * w : 0, down = y < h - 2 ? 2 * w : 0;
+    for (let xx = 0; xx < w; xx++, p++) {
+      const i = p * 4, height = heightAt(p), level = height / RELIEF_TOP;
+      const left = xx > 1 ? -2 : 0, right = xx < w - 2 ? 2 : 0;
+      const light = clamp(1 + (heightAt(p + right) - heightAt(p + left) + heightAt(p + down) - heightAt(p + up)) * RELIEF_SHADE, 0.62, 1.35);
+      const valley = 0.35 * clamp(1 - level / 0.3, 0, 1), rock = 0.55 * clamp((level - 0.3) / 0.45, 0, 1);
+      const snow = clamp((level - 0.86) / 0.22, 0, 1) * clamp((region[p] - 50) / 6, 0, 1);   // only in the high mountains, a big city is as bright
+      const town = clamp((d[i] - height - 22) / 40, 0, 1) * (1 - snow) * clamp((85 - wide[p]) / 15, 0, 1);
+      for (let n = 0; n < 3; n++) {
+        let v = g0[n] + (g1[n] - g0[n]) * gf;
+        v += (RELIEF_VALLEY[n] - v) * valley;
+        v += (RELIEF_ROCK[n] - v) * rock;
+        v += (RELIEF_SNOW[n] - v) * snow;
+        v += (RELIEF_TOWN[n] - v) * town;
+        d[i + n] = v * light;
+      }
+      d[i + 3] = 255;
+    }
+  }
+  x.putImageData(data, 0, 0);
+  return c;
+}
+
+function loadGamePicture() {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { try { resolve(paintRelief(img, bgImage)); } catch (e) { console.error(e); resolve(null); } };
+    img.onerror = () => resolve(null);
+    img.src = '/mapgame.png?' + Date.now();
   });
+}
+
+bgImage.onload = async () => {
+  const src = bgImage.src;
+  const land = await loadGamePicture() || bgImage;
+  const w = land.naturalWidth || land.width, h = land.naturalHeight || land.height;
+  const depthMask = await loadDepthMask(w, h);
+  if (bgImage.src !== src) return;   // the map changed while the pictures were loading
+  processMapImage(land, w, h, depthMask);
 };
 
-function processMapImage(depthMask) {
+function processMapImage(land, width, height, depthMask) {
   const off = document.createElement('canvas');
-  off.width = bgImage.naturalWidth;
-  off.height = bgImage.naturalHeight;
+  off.width = width;
+  off.height = height;
   const octx = off.getContext('2d');
-  octx.drawImage(bgImage, 0, 0);
+  octx.drawImage(land, 0, 0);
   const imgData = octx.getImageData(0, 0, off.width, off.height);
   const d = imgData.data;
 
@@ -3106,12 +3207,17 @@ const TRAIL_SECONDS = 30;
 const MISSILE_TRAIL_SECONDS = 10;
 const TRAIL_MIN_DIST = 25;
 const MISSILE_TRAIL_MIN_DIST = 10;
+const TRAIL_JUMP = 10000;   // nothing moves this many meters between two updates: it is another unit with the same id
+let lastSnapT = -1;
 
 // Fair play (DISPLAY): hides what the cockpit does not give you. It only changes what is drawn, the other switches keep their value.
 function fairPlay() { return settings.display.fairPlay === true; }
 
 function updateTrails(snap) {
   const now = snap.t;
+  // The clock goes back when a new mission starts, and the game gives out the same ids again: what was remembered is from the old one.
+  if (now < lastSnapT - 1) { trails.clear(); markedMemory.clear(); }
+  lastSnapT = now;
   const seen = new Set();
   for (const u of snap.units || []) {
     seen.add(u.id);
@@ -3121,7 +3227,8 @@ function updateTrails(snap) {
       tr = { pts: [], missile };
       trails.set(u.id, tr);
     }
-    const last = tr.pts[tr.pts.length - 1];
+    let last = tr.pts[tr.pts.length - 1];
+    if (last && Math.hypot(u.x - last.x, u.z - last.z) > TRAIL_JUMP) { tr.pts.length = 0; last = null; }
     const minDist = missile ? MISSILE_TRAIL_MIN_DIST : TRAIL_MIN_DIST;
     if (!last || Math.hypot(u.x - last.x, u.z - last.z) >= minDist) {
       tr.pts.push({ x: u.x, z: u.z, t: now });
