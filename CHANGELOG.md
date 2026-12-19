@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+
+A small update for Nuclear Option 0.35.2, so the mod isn't listed as out of date. Nothing on the map changed.
+
+- Touchpad swipes on PlayStation controllers work as map keys again. The game had stopped passing them on in 0.35. Since 0.35.1 you can pick Raw Input as the input method in the game's control options, and with that they're back
+
 ## 1.4.1
 
 For Nuclear Option 0.35 (Cold Front).

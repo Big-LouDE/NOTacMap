@@ -1,6 +1,6 @@
 # NOTacMap
 
-A live second-screen map for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Option/). A BepInEx plugin reads game state and serves it to a page in your browser, with nothing to set up per map. Made first for HOTAS pilots: it follows your aircraft by itself, so you don't need the mouse during a flight. It also works for anyone who wants more information on a second monitor, a tablet or a phone. Works in multiplayer. Tested on official and community servers. It only shows what your own game already knows and sends nothing to the server. Last checked with Nuclear Option 0.35.
+A live second-screen map for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Option/). A BepInEx plugin reads game state and serves it to a page in your browser, with nothing to set up per map. Made first for HOTAS pilots: it follows your aircraft by itself, so you don't need the mouse during a flight. It also works for anyone who wants more information on a second monitor, a tablet or a phone. Works in multiplayer. Tested on official and community servers. It only shows what your own game already knows and sends nothing to the server. Last checked with Nuclear Option 0.35.2.
 
 ## Features
 
@@ -18,7 +18,7 @@ A live second-screen map for [Nuclear Option](https://store.steampowered.com/app
 - Fair play: one switch that hides what your cockpit doesn't show you
 - Your radar: a thin violet outline of your radar's range from the game, a cone or a circle, that lights up each time your radar really scans. Aircraft your radar just found get a line and DETECTED for a few scans, then a bracket, and enemy radars on you show as the game's own warning lines
 - STATS: this life, this round and all time, with kills, assists, deaths, K/D per plane and what your sensors found. It opens by itself when a round ends and with the game's scoreboard (Esc)
-- Map keys for flying without the mouse: Combat or All, zoom in and zoom out on any key, or on a joystick, HOTAS or gamepad button (F1 > NOTacMap > Keys). On a PlayStation controller the touchpad works too
+- Map keys for flying without the mouse: Combat or All, zoom in and zoom out on any key, or on a joystick, HOTAS or gamepad button (F1 > NOTacMap > Keys). On a PlayStation controller touchpad swipes work too, with Raw Input picked as the input method in the game's control options
 - Measuring tool: press on a unit and drag for bearing and range to the pointer. Over an aircraft it reads like a BRAA call, with altitude and aspect (hot, flank, beam, drag). It fades out after you let go, or stays until you tap again (DISPLAY)
 - A MENU button at the top right holds fullscreen, rotate (for a phone or tablet) and devices. An optional pulse (off by default) lights the screen edge once when a missile starts coming at you
 - Runway approach lines, and fading trails behind moving units. FILTER picks which kinds of trails show, and the grid can be switched off too

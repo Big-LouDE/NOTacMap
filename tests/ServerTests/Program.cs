@@ -23,7 +23,7 @@ namespace NOTacMap
     {
         public static FakeLog Log = new FakeLog();
         public static string ThemeJson = null;
-        public const string PluginVersion = "1.4.1";
+        public const string PluginVersion = "1.4.2";
         public const string BuildLabel = "";
         public const string TestedGameVersion = "0.35";
         public static string GameVersion = "0.35.1";

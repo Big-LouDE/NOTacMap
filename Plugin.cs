@@ -25,7 +25,7 @@ namespace NOTacMap
 	{
 		public const string PluginGuid = "com.bigloude.notacmap";
 		public const string PluginName = "NOTacMap";
-		public const string PluginVersion = "1.4.1";
+		public const string PluginVersion = "1.4.2";
 		// Shown in the log and in Help. "dev" while building, "beta1", "beta2" for the test releases, empty for a real release.
 		// It is not part of PluginVersion: BepInEx can only read a plain number there.
 		internal const string BuildLabel = "";
