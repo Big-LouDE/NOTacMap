@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using NuclearOption.Networking;
+using NuclearOption.SavedMission;
 using UnityEngine;
 
 namespace NOTacMap
@@ -27,7 +28,8 @@ namespace NOTacMap
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool isHelicopter; // the game's own pilot type of the aircraft is Helo, so a modded helicopter is no plane even if its name is not in the page's list
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool radarDestroyed; // the unit had a radar and it is destroyed (the radar part is gone, the unit itself is not)
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool jammed; // the unit's radar is jammed right now (Radar.IsJammed), the same flag the game's own map shows as JAMMED
-		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public float? jamAge; // jammed units only: seconds since the last jam event (a radar stays jammed for a few seconds after the jamming stops)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool jamming; // your own jammer is on it, but its radar holds out or it has none, so the game does not call it jammed
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public float? jamAge; // jammed and jamming units only: seconds since the last jam event (a radar stays jammed for a few seconds after the jamming stops)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public uint? jammedBy; // the unit that jammed it last, only sent when that unit is in this snapshot too (the game's map draws the line only then)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public uint? shooterId; // an incoming missile only: the unit that fired it, sent only when that unit is in this snapshot too
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public float blastRadius; // a nuclear missile or bomb only: the radius of its blast in meters, the game's own Shockwave formula (13 x the cube root of the yield)
@@ -85,6 +87,17 @@ namespace NOTacMap
 	{
 		public float x;
 		public float z;
+	}
+
+	// One place of an active mission objective of your side, the same list the game's own map draws its markers from.
+	internal class ObjectiveSnapshot
+	{
+		public int o; // which objective it belongs to, one objective can have many places
+		public string kind; // "destroy" | "capture" | "reach" | "spot" | "other"
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string name; // as the mission names it
+		public float x;
+		public float z;
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public float r; // radius of the area in meters, if it has one
 	}
 
 	internal class MarkedTargetSnapshot
@@ -179,6 +192,8 @@ namespace NOTacMap
 		public List<AirbaseSnapshot> airbases = new List<AirbaseSnapshot>();
 		public List<WaypointSnapshot> waypoints = new List<WaypointSnapshot>();
 		public List<MarkedTargetSnapshot> markedTargets = new List<MarkedTargetSnapshot>();
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<ObjectiveSnapshot> objectives; // missing when your side has none right now
 		public WeaponRangeSnapshot weaponRange;
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<BlastSnapshot> blasts;
@@ -216,6 +231,8 @@ namespace NOTacMap
 
 		private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Unit, JamNote> jamNotes = new System.Runtime.CompilerServices.ConditionalWeakTable<Unit, JamNote>();
 		private static bool jamErrorLogged;
+		private const float OwnJamSeconds = 1f; // the pod sends a jam event every 0.2 s while it is on
+		private static readonly HashSet<string> loggedJamTypes = new HashSet<string>();
 
 		private static JamNote JamNoteOf(Unit unit)
 		{
@@ -238,7 +255,7 @@ namespace NOTacMap
 		}
 
 		// Fills the jamming flags of one unit. A mistake in here must not take the whole map down, so it is caught and logged once.
-		private static void FillJamming(Unit unit, UnitSnapshot snap)
+		private static void FillJamming(Unit unit, UnitSnapshot snap, Aircraft playerAircraft)
 		{
 			try
 			{
@@ -251,18 +268,27 @@ namespace NOTacMap
 					snap.radarDestroyed = true;
 					return;
 				}
-				if (unit.radar is Radar radar && radar != null)
+				if (unit is Missile)
 				{
-					JamNote note = JamNoteOf(unit);
-					if (radar.IsJammed())
+					return;
+				}
+				JamNote note = JamNoteOf(unit);
+				Radar radar = unit.radar as Radar;
+				bool mine = playerAircraft != null && unit != playerAircraft && note.jammer != 0
+					&& note.jammer == playerAircraft.persistentID.Id && Time.realtimeSinceStartup - note.time < OwnJamSeconds;
+				snap.jammed = radar != null && radar.IsJammed();
+				snap.jamming = mine && !snap.jammed;
+				if (snap.jammed || snap.jamming)
+				{
+					snap.jamAge = Round1(Time.realtimeSinceStartup - note.time);
+					if (note.jammer != 0)
 					{
-						snap.jammed = true;
-						snap.jamAge = Round1(Time.realtimeSinceStartup - note.time);
-						if (note.jammer != 0)
-						{
-							snap.jammedBy = note.jammer;
-						}
+						snap.jammedBy = note.jammer;
 					}
+				}
+				if (mine && Plugin.BuildLabel.Length > 0 && loggedJamTypes.Add(snap.type + (radar != null) + snap.jammed))
+				{
+					Plugin.Log.LogInfo("NOTacMap jam test: your jammer is on '" + snap.type + "' (" + snap.baseType + "), radar " + (radar != null ? "yes" : "no") + ", jammed by the game's rule " + (snap.jammed ? "yes" : "no"));
 				}
 			}
 			catch (System.Exception ex)
@@ -271,6 +297,76 @@ namespace NOTacMap
 				{
 					jamErrorLogged = true;
 					Plugin.Log.LogWarning("NOTacMap: reading the jamming of a unit failed, jamming is left out for it: " + ex.Message);
+				}
+			}
+		}
+
+		private const int MaxObjectivePlaces = 300;
+		private static readonly List<MissionPosition.PositionResult> objectivePlaces = new List<MissionPosition.PositionResult>();
+		private static readonly List<Objective> objectiveOrder = new List<Objective>();
+		private static bool objectiveErrorLogged;
+
+		private static string ObjectiveKind(ObjectiveType type)
+		{
+			switch (type)
+			{
+				case ObjectiveType.DestroyUnits: return "destroy";
+				case ObjectiveType.CaptureAirbase: return "capture";
+				case ObjectiveType.ReachUnits:
+				case ObjectiveType.ReachWaypoints: return "reach";
+				case ObjectiveType.SpotUnit: return "spot";
+				default: return "other";
+			}
+		}
+
+		// The same call as ObjectiveMarkerManager on the game's map: your side only, and without the ones the mission hides.
+		private static void FillObjectives(FactionHQ hq, MapSnapshot snapshot)
+		{
+			try
+			{
+				if (hq == null || MissionManager.Runner == null)
+				{
+					return;
+				}
+				MissionPosition.GetAllPositionsResults(hq, default(GlobalPosition), false, objectivePlaces);
+				if (objectivePlaces.Count == 0)
+				{
+					return;
+				}
+				objectiveOrder.Clear();
+				snapshot.objectives = new List<ObjectiveSnapshot>();
+				foreach (MissionPosition.PositionResult place in objectivePlaces)
+				{
+					if (snapshot.objectives.Count >= MaxObjectivePlaces)
+					{
+						break;
+					}
+					int index = objectiveOrder.IndexOf(place.Objective);
+					if (index < 0)
+					{
+						index = objectiveOrder.Count;
+						objectiveOrder.Add(place.Objective);
+					}
+					SavedObjective saved = place.Objective.SavedObjective;
+					snapshot.objectives.Add(new ObjectiveSnapshot
+					{
+						o = index,
+						kind = ObjectiveKind(saved.ObjectiveTypeEnum),
+						name = string.IsNullOrEmpty(saved.DisplayName) ? null : saved.DisplayName,
+						x = Round1(place.Position.x),
+						z = Round1(place.Position.z),
+						r = Round1(place.Range.GetValueOrDefault())
+					});
+				}
+				objectiveOrder.Clear();
+			}
+			catch (System.Exception ex)
+			{
+				snapshot.objectives = null;
+				if (!objectiveErrorLogged)
+				{
+					objectiveErrorLogged = true;
+					Plugin.Log.LogWarning("NOTacMap: reading the mission objectives failed, they are left out: " + ex.Message);
 				}
 			}
 		}
@@ -800,6 +896,8 @@ namespace NOTacMap
 
 			if (GameManager.GetLocalHQ(out FactionHQ localHq))
 			{
+				FillObjectives(localHq, snapshot);
+
 				var seen = seenIds;
 				seen.Clear();
 				var builtIds = builtUnitIds;
@@ -939,7 +1037,7 @@ namespace NOTacMap
 						}
 					}
 
-					FillJamming(unit, snap);
+					FillJamming(unit, snap, playerAircraft);
 					if (!(unit is Missile) && !(unit is Building))
 					{
 						UnitIconCapture.Want(unit.definition);

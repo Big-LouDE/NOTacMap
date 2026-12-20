@@ -454,6 +454,13 @@
       <label><input type="checkbox" data-group="unitTypes" data-key="pilot">Pilot (ejected)</label>
       <label data-note="Units that belong to neither side, like neutral buildings. Friendly and enemy units are not affected. Missiles and airbases are always shown."><input type="checkbox" data-group="unitTypes" data-key="neutral" checked>Neutral units</label>
     </details>
+    <details class="group fold" data-fold="mySide" open>
+      <summary>My side (AI)</summary>
+      <label data-note="Only units on your own side. Presets and Combat leave these boxes as you set them."><input type="checkbox" data-group="mySide" data-key="ground" checked>Friendly vehicles</label>
+      <label><input type="checkbox" data-group="mySide" data-key="building" checked>Friendly buildings</label>
+      <label><input type="checkbox" data-group="mySide" data-key="ship" checked>Friendly ships</label>
+      <label data-note="Human pilots on your side are always shown."><input type="checkbox" data-group="mySide" data-key="aircraft" checked>Friendly AI aircraft</label>
+    </details>
     <details class="group fold" data-fold="weapons" open>
       <summary>Weapons</summary>
       <label><input type="checkbox" data-group="weapons" data-key="air2air" checked>Air-to-air</label>
@@ -463,6 +470,7 @@
     <details class="group fold" data-fold="overlays">
       <summary>Overlays</summary>
       <label><input type="checkbox" data-group="overlays" data-key="runwayGuides" checked>Runway approach guides</label>
+      <label data-note="What your side has to do in this mission, the same markers as on the game's own map."><input type="checkbox" data-group="overlays" data-key="objectives" checked>Mission objectives</label>
       <label><input type="checkbox" data-group="overlays" data-key="weaponRange" checked>Weapon range</label>
       <label><input type="checkbox" data-group="overlays" data-key="grid" checked>Grid</label>
       <label><input type="checkbox" data-group="overlays" data-key="rangeRings">Distance rings</label>
@@ -1220,9 +1228,11 @@ function applyDarkMode() {
 // the schema lives entirely here.
 const DEFAULT_SETTINGS = {
   unitTypes: { plane: true, helicopter: true, tank: true, apc: true, radar: true, aa: true, ship: true, vehicle: true, building: true, pilot: false, neutral: true },
+  // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
+  mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
   display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, legendOpen: null, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
-  overlays: { runwayGuides: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
+  overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
   // Which preset is on ('custom' = the boxes as you set them), and the boxes as they were before a preset was switched on.
   preset: { mode: 'custom', mine: null, lastCombat: 'combatAll' },
   trails: { friendlyAircraft: true, enemyAircraft: true, friendlyMissiles: true, enemyMissiles: true, other: true },
@@ -2326,7 +2336,7 @@ function combatHiddenCount() {
   for (const u of latest.units) {
     if (u.isPlayer || u.isMissile || u.isFriendlyMissile || u.isIncomingMissile || u.isMyMissile) continue;
     const category = classifyUnit(u);
-    if (category === 'pilot') continue;
+    if (category === 'pilot' || !mySideVisible(u)) continue;   // hidden by your own choice, not by Combat
     if (!unitTypeVisible(category) || !unitSideVisible(u)) n++;
   }
   return n;
@@ -2747,7 +2757,19 @@ function unitTypeVisible(category) {
 // Units of no side (neutral buildings and the like) have their own box, next to the unit types. It
 // is not a type: it hides them whatever they are, and friendly and enemy units are never touched.
 function unitSideVisible(u) {
-  return u.faction !== 'neutral' || settings.unitTypes.neutral;
+  return (u.faction !== 'neutral' || settings.unitTypes.neutral) && mySideVisible(u);
+}
+
+// The AI of your own side, by the game's own base type: an AA truck is a vehicle here, a radar tower a building.
+// You, human pilots, ejected pilots and missiles are never touched.
+function mySideVisible(u) {
+  if (u.faction !== 'friendly' || u.isPlayer || u.isMissile || u.isFriendlyMissile) return true;
+  if (latest && latest.player && u.id === latest.player.id) return true;
+  if (u.baseType === 'groundvehicle') return settings.mySide.ground;
+  if (u.baseType === 'building') return settings.mySide.building;
+  if (u.baseType === 'ship') return settings.mySide.ship;
+  if (u.baseType === 'aircraft') return settings.mySide.aircraft;
+  return true;
 }
 
 // Your own missile always shows regardless of the filter, there's no
@@ -4030,6 +4052,60 @@ function buildLockPlan(units) {
 // Same idea for lock labels, but tries both directions around the preferred
 // spot (0, up one slot, down one slot, up two...) so a label lands close to
 // its target instead of drifting far below it.
+// Mission objectives: an open white marker around the place, so the unit or airbase in it stays readable, and the
+// mission's own name above it. Like on the game's map, places of one objective that are close together share one name.
+const OBJECTIVE_NAMES = { destroy: 'Destroy', capture: 'Capture', reach: 'Go here', spot: 'Find', other: 'Objective' };
+const OBJECTIVE_MERGE_PX = 40;
+function objectiveShape(kind, sx, sy) {
+  ctx.beginPath();
+  if (kind === 'capture') {          // a flag over the airbase's square
+    ctx.rect(sx - 11, sy - 11, 22, 22);
+    ctx.moveTo(sx - 11, sy - 11); ctx.lineTo(sx - 11, sy - 25); ctx.lineTo(sx + 1, sy - 21); ctx.lineTo(sx - 11, sy - 17);
+  } else if (kind === 'destroy') {   // a crosshair
+    ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(sx + dx * 8, sy + dy * 8); ctx.lineTo(sx + dx * 16, sy + dy * 16); }
+  } else if (kind === 'spot') {      // an eye
+    ctx.moveTo(sx - 15, sy); ctx.quadraticCurveTo(sx, sy - 18, sx + 15, sy); ctx.quadraticCurveTo(sx, sy + 18, sx - 15, sy);
+  } else {                           // a diamond
+    ctx.moveTo(sx, sy - 14); ctx.lineTo(sx + 14, sy); ctx.lineTo(sx, sy + 14); ctx.lineTo(sx - 14, sy); ctx.closePath();
+  }
+}
+function drawObjectives(toScreen, offScreen, from) {
+  const named = [];
+  const places = (latest.objectives || []).slice()
+    .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+  for (const ob of places) {
+    const [sx, sy] = toScreen(ob.x, ob.z);
+    const radius = ob.r > 0 ? ob.r / scale : 0;
+    if (offScreen(sx, sy, 60 + radius)) continue;
+    if (radius > 16) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(sx, sy, radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (named.some(p => p.o === ob.o && Math.hypot(p.sx - sx, p.sy - sy) < OBJECTIVE_MERGE_PX)) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+      ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+      continue;
+    }
+    named.push({ o: ob.o, sx, sy });
+    objectiveShape(ob.kind, sx, sy);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+    setFont(11, true);
+    const text = ob.name || OBJECTIVE_NAMES[ob.kind] || OBJECTIVE_NAMES.other;
+    const w = measureCached(text), h = Math.round(13 * settings.display.textScale);
+    const x = sx - w / 2, y = findClearLabelY(x, sy - (ob.kind === 'capture' ? 29 : 20) - h, w, h);
+    ctx.fillStyle = '#ffffff';
+    drawText(text, x, y + h - 3);
+    placedLabels.push({ x, y, w, h });
+  }
+}
+
 function findClearLabelY(x, y, w, h) {
   const step = h + 2;
   const offsets = [0];
@@ -4244,6 +4320,8 @@ function draw() {
     setFont(10);
     tryDrawLabel(ab.name.toUpperCase(), sx + 10, sy + 3);
   });
+
+  if (settings.overlays.objectives) drawObjectives(toScreen, offScreen, priorityOrigin);
 
   // Target-lock markers drawn in a separate pass so they sit on top of
   // everything else and don't get immediately covered by other icons.
@@ -5447,7 +5525,7 @@ function drawJamming(ctx, toScreen) {
   }
   let mineCount = 0;
   for (const u of units) {
-    if (!u.jammed || (p && u.id === p.id) || !unitSideVisible(u)) continue;
+    if (!(u.jammed || u.jamming) || (p && u.id === p.id) || !unitSideVisible(u)) continue;
     const vp = toScreen(u.x, u.z);
     const mine = !!(p && p.id && u.jammedBy === p.id && !(u.jamAge > JAM_MINE_MAX_AGE));
     if (mine) mineCount++;
@@ -5456,14 +5534,15 @@ function drawJamming(ctx, toScreen) {
       const jp = posOf(u.jammedBy);
       if (jp) jamDashedLine(vp, jp, mine ? 0.55 : 1, mine ? 1.2 : 1.5);
     }
-    if (d.jamTag) jamChip('JAMMED', vp[0] + 10, vp[1] - 12);
+    // JAMMED: its radar is out. JAMMING: your jammer is on it, but the radar still holds out, or there is none.
+    if (d.jamTag) jamChip(u.jammed ? 'JAMMED' : 'JAMMING', vp[0] + 10, vp[1] - 12);
   }
   ctx.save();
   if (p && d.jamMine && mineCount > 0) {
     // waves leave your icon toward what you jam
     const pp = toScreen(p.x, p.z);
     for (const u of units) {
-      if (!u.jammed || u.jammedBy !== p.id || u.jamAge > JAM_MINE_MAX_AGE || !unitSideVisible(u)) continue;
+      if (!(u.jammed || u.jamming) || u.jammedBy !== p.id || u.jamAge > JAM_MINE_MAX_AGE || !unitSideVisible(u)) continue;
       const tp = toScreen(u.x, u.z);
       const ang = Math.atan2(tp[1] - pp[1], tp[0] - pp[0]);
       ctx.strokeStyle = 'rgba(255,224,32,0.85)';

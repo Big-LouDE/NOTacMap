@@ -94,7 +94,7 @@ All of these are under DISPLAY, each with its own switch, and the hover or long-
 
 **Pulse.** Off by default. One soft glow along the screen edge when a missile starts coming at you (red) or when the jamming on you starts (yellow). It fades out in about a second and a half and never repeats, and there is no flashing. What was already there when the page opened doesn't pulse.
 
-**Jamming.** The game's own map shows JAMMED on a unit whose radar is being jammed, with a line to the jammer. NOTacMap shows the same for the units your side can see: a JAMMED tag, and a line to the jammer when the jammer is on your map too. YOUR JAMMER ON shows while you are the one jamming (it goes out within a second of you stopping). YOU ARE JAMMED shows how strong it is when you are the target, and under it who jams you. RADAR DESTROYED shows on a unit whose radar was shot away. A destroyed radar can't wear the jamming off by itself, so without this tag it would stay JAMMED for good. All six are on by default. The radar tag is hidden by Fair play.
+**Jamming.** The game's own map shows JAMMED on a unit whose radar is being jammed, with a line to the jammer. NOTacMap shows the same for the units your side can see: a JAMMED tag, and a line to the jammer when the jammer is on your map too. JAMMING instead of JAMMED means your own jammer is on that unit, but its radar still holds out, or it has no radar at all. The game's map shows nothing in that case. YOUR JAMMER ON shows while you are the one jamming (it goes out within a second of you stopping). YOU ARE JAMMED shows how strong it is when you are the target, and under it who jams you. RADAR DESTROYED shows on a unit whose radar was shot away. A destroyed radar can't wear the jamming off by itself, so without this tag it would stay JAMMED for good. All six are on by default. The radar tag is hidden by Fair play.
 
 **Info card.** Hover a unit with the mouse, or tap it on a touch screen, and a small card shows its name, type, side, and the distance and bearing from you. Speed, altitude and heading are shown for aircraft on your own side, and for enemy aircraft while your side has fresh info on them, the same as the game's own map tooltip. A tap or a click keeps the card open. A tap somewhere else or Esc closes it.
 
@@ -152,9 +152,13 @@ Flight log (off by default): to help find problems, the mod can write one plain 
 
 Unit types: Plane, Helicopter, Tank, APC, Radar, AA / SAM, Ship, Vehicle (other), Building and Pilot (ejected). All are on except Pilot. Below them, "Neutral units" hides units that belong to neither side, like neutral buildings, whatever their type. Friendly and enemy units, missiles and airbases are not affected. The All preset turns it on again, Minimal and Combat leave it as you set it.
 
+My side (AI): four boxes for the AI of your own side: Friendly vehicles, Friendly buildings, Friendly ships and Friendly AI aircraft. All on. Switch them off when you only want to see what you are after. You, human pilots, missiles and airbases always stay. No preset touches these boxes, so switching Combat on and off does not bring the trucks back.
+
 Weapons: Air-to-air, Air-to-ground and Unlocked / other. All on.
 
-Overlays: Runway approach guides, Weapon range, Grid, Distance rings and Show scale. All on except the rings.
+Overlays: Runway approach guides, Mission objectives, Weapon range, Grid, Distance rings and Show scale. All on except the rings.
+
+Mission objectives are the ones your side has right now, the same list the game's own map shows, with the name the mission gives them. A crosshair is something to destroy, a flag an airbase to capture, an eye something to find and a diamond a place to reach. A dashed circle is the size of the area, if it has one. Places of one objective that are close together share one marker. Objectives the mission keeps hidden are not shown.
 
 Trails, in a fold: the five switches above. All on.
 
