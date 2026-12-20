@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+Added
+- Mission objectives on the map: a white circle around each place, and above it the icon from the game's own map and what to do (DESTROY, CAPTURE, FIND or GO TO) with the mission's name for it. A dashed circle shows the size of the area if the objective has one. It's the list your side has on the game's map, hidden objectives stay hidden. FILTER > Overlays switches it off
+- FILTER > My side (AI): hide the vehicles, buildings, ships or AI aircraft of your own side, each with its own box. Combat and the other presets leave these boxes alone, so your trucks don't come back when you switch. You, other players, missiles and airbases always stay
+- JAMMING tag on the unit your own jammer is on, while its radar still holds out or when it has no radar at all. Before this you only saw a tag once a radar was beaten (JAMMED), so jamming a truck showed nothing
+
+Changed
+- You can zoom out until the whole map fits on the screen. On Inverno Highlands a phone didn't even show half of it before
+- On Inverno Highlands the ground fades out past the edge of the map instead of ending in a hard square with blue sea around it
+- The grid fades out past the edge on every map, and its numbers and letters only show where there is map. Zoomed far out some numbers are left out, so they don't run into each other
+
 ## 1.4.2
 
 A small update for Nuclear Option 0.35.2, so the mod isn't listed as out of date. Nothing on the map changed.
