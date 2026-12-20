@@ -21,8 +21,8 @@
     --detected-ping: rgba(255, 255, 0, 0.25);
     --hud-green: #3fdb5e;
     --hud-dim: #1f7a35;
-    --combat: #ffb020; /* FILTER button and bar while a Combat view hides units */
-    --text-scale: 1; /* Display > Text size in the filter panel; applied via calc() below and via setFont() for canvas text */
+    --combat: #ffb020; /* MENU button and bar while a Combat view hides units */
+    --text-scale: 1; /* MENU > Style > Text size; applied via calc() below and via setFont() for canvas text */
   }
   /* Night mode (?theme=dark): red-tinted HUD/UI text to preserve night
      vision, matching real-world cockpit convention. Deliberately doesn't
@@ -71,162 +71,219 @@
   }
   #combatBar .short, #combatBar.small .full, #combatBar.small .detail { display: none; }
   #combatBar.small .short { display: inline; }
-  /* name and buttons on one line, what it is set to on its own full-width line below */
-  .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 3px 0; }
-  .control-row .control-name { flex: 1 1 auto; }
-  .control-row .control-set { order: 3; flex: 1 1 100%; color: var(--hud-green); overflow-wrap: break-word; }
-  .control-row .control-set.learning { color: var(--combat); }
-  /* STATS: solid background, so the map never shows through the numbers */
-  #statsPanel { width: 340px; background: rgb(0, 10, 0); }
-  #statsPanel .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-  #statsPanel .tabs .mini-btn { flex: 1; }
-  #statsPanel .result { text-align: center; font-weight: bold; letter-spacing: 0.08em; padding: 4px 0 6px; font-size: 1.3em; }
-  #statsPanel .result.victory { color: var(--hud-green); }
-  #statsPanel .result.defeat { color: var(--hostile); }
-  #statsPanel .big { display: flex; gap: 6px; margin: 2px 0 8px; }
-  #statsPanel .big div { flex: 1; text-align: center; border: 1px solid var(--hud-dim); padding: 4px 0 3px; }
-  #statsPanel .big b { display: block; font-size: 1.6em; color: var(--hud-green); line-height: 1.1; }
-  #statsPanel .big span { font-size: 0.8em; color: var(--hud-dim); text-transform: uppercase; letter-spacing: 0.05em; }
-  #statsPanel .line { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; }
-  #statsPanel .line span:first-child { color: var(--hud-dim); white-space: nowrap; }
-  #statsPanel .line span:last-child { text-align: right; color: var(--hud-green); }
-  #statsPanel .list { padding: 1px 0 3px; } #statsPanel .list > span { color: var(--hud-dim); } #statsPanel .list > div { color: var(--hud-green); }
-  #statsPanel table { width: 100%; border-collapse: collapse; color: var(--hud-green); }
-  #statsPanel td { padding: 1px 0; } #statsPanel td.n { text-align: right; width: 3.5em; }
-  #statsPanel th { text-align: right; color: var(--hud-dim); font-weight: normal; font-size: 0.85em; } #statsPanel th:first-child { text-align: left; }
-  #statsPanel .small { color: var(--hud-dim); font-size: 0.85em; margin-top: 6px; }
-  #statsPanel .small button { font: inherit; }
-  #filterBtn.combat { color: var(--combat) !important; border-color: var(--combat) !important; box-shadow: 0 0 8px rgba(255, 176, 32, 0.6); }
   #themeWarning {
     position: absolute; bottom: 44px; left: 14px;
     color: var(--hostile); font-size: calc(11px * var(--text-scale));
     display: none; max-width: 60%;
   }
-  /* recenter/filter/display stack in a flex column instead of hardcoded
-     top offsets, a fixed-pixel stack would start overlapping once text
-     scale grows the buttons taller. Panels are direct children of
-     #controls (not nested per-button), positioned at top: 100% of the
-     WHOLE stack's own height, since only one is ever open at a time
-     (see togglePanel), this always drops the open one below every button,
-     never overlapping a sibling button the way anchoring to just one
-     button's own row would once that panel grows taller than the gap. */
-  #controls {
-    position: absolute; top: 26px; right: 14px;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  /* The menu and the stats card. Their colors are the page's own greens, and reds with the night setting (Style > Red text). */
+  :root {
+    --m-bg: #07140b; --m-head: #0a1c10; --m-box: #0b1d11; --m-in: #081710; --m-line: #12301b; --m-border: #2f7a41; --m-edge: #1d4527;
+    --m-text: #d9ecd9; --m-dim: #8fae92; --m-accent: #3fdb5e; --m-on: #1f7a35; --m-field: #04100a; --m-knob: #9fb9a4; --m-tile: #113b1e;
+    --m-font: calc(10.5px * var(--text-scale));
   }
-  #controls button {
-    background: rgba(0, 10, 0, 0.6); border: 1px solid var(--hud-dim); color: var(--hud-dim);
-    font-size: calc(10px * var(--text-scale)); font-family: "Consolas", monospace;
-    text-transform: uppercase; letter-spacing: 0.05em;
-    padding: 4px 8px; cursor: pointer; white-space: nowrap;
+  :root[data-theme="dark"] {
+    --m-bg: #140807; --m-head: #1c0b09; --m-box: #1d0c0a; --m-in: #170908; --m-line: #30140f; --m-border: #7a2f24; --m-edge: #45201a;
+    --m-text: #ecd2cd; --m-dim: #b08a83; --m-accent: #ff4b3b; --m-on: #7a2a1f; --m-field: #100504; --m-knob: #b99f9a; --m-tile: #3b1611;
   }
-  #controls button.active, #controls button.rotated { color: var(--hud-green); border-color: var(--hud-green); }
-  /* only with a real mouse: on a phone the last tapped button would keep the hover look after its panel closed */
-  @media (hover: hover) { #controls button:hover { color: var(--hud-green); border-color: var(--hud-green); } }
-  /* the browser's focus ring stayed on the last clicked button once a key was pressed; a closed panel's button gives up focus */
-  #controls button:focus:not(:focus-visible) { outline: none; }
-  html.game-icons #legendHead, html.game-icons #legend .legend-rows { display: none !important; }
-  .panel details.fold > summary { cursor: pointer; }
-  .panel label[data-note] { position: relative; cursor: help; }
-  .panel label[data-note]::after { content: "?"; flex: none; margin-left: auto; padding: 0 5px; color: var(--hud-dim); opacity: 0.55; font-size: 0.9em; }
-  .panel label:has(select)[data-note]::after { margin-left: 6px; }
-  .note-tip {
-    display: none; position: absolute; left: 0; top: 100%; z-index: 6; max-width: 250px; padding: 4px 7px;
-    background: #020a02; border: 1px solid var(--hud-dim); color: var(--hud-dim); line-height: 1.35; white-space: normal;
-    font-size: calc(10px * var(--text-scale)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); pointer-events: none;
+  [hidden] { display: none !important; }
+  .map-btns { position: absolute; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; }
+  #topBtns { top: 14px; }
+  #mapBtns { bottom: calc(22px + 14px * var(--text-scale) + env(safe-area-inset-bottom, 0px)); }
+  .map-btns button {
+    font: bold calc(9.6px * var(--text-scale))/1.25 "Consolas", monospace; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+    background: rgba(3, 14, 6, 0.86); color: var(--m-text); border: 1px solid var(--m-border); border-radius: 4px; padding: 3px 11px; min-height: 32px; cursor: pointer;
   }
-  .panel label.show-note .note-tip { display: block; }
-  .exp-tag { flex: none; padding: 0 5px; border: 1px solid #ffb020; border-radius: 3px; color: #ffb020; font-size: 0.78em; letter-spacing: 0.06em; line-height: 1.5; }
-  #menuRow { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-  #menuRow[hidden] { display: none; }
-  .panel {
-    position: absolute; top: calc(100% + 4px); right: 0; min-width: 150px;
-    background: rgba(0, 10, 0, 0.85); border: 1px solid var(--hud-dim);
-    color: var(--hud-dim); font-size: calc(10px * var(--text-scale)); padding: 8px 10px;
-    display: none;
-  }
-  .panel.open { display: block; }
-  .panel h4 {
-    margin: 0 0 4px; font-size: calc(10px * var(--text-scale)); text-transform: uppercase; font-weight: normal;
-    color: var(--hud-green); letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--hud-dim); padding-bottom: 2px;
-  }
-  .panel summary {
-    font-size: calc(10px * var(--text-scale)); text-transform: uppercase;
-    color: var(--hud-green); letter-spacing: 0.05em; cursor: pointer;
-    border-bottom: 1px solid var(--hud-dim); padding-bottom: 2px; margin-bottom: 4px;
-  }
-  .panel .group { margin-bottom: 8px; }
-  .panel .group:last-child { margin-bottom: 0; }
-  .panel label { display: flex; align-items: center; gap: 6px; padding: 1px 0; cursor: pointer; }
-  .panel label:has(select) { justify-content: space-between; }
-  .panel input[type=checkbox] { accent-color: var(--hud-green); cursor: pointer; }
-  .panel select {
-    background: #000; color: var(--hud-dim); border: 1px solid var(--hud-dim);
-    font: calc(10px * var(--text-scale)) "Consolas", monospace; cursor: pointer;
-  }
-  .color-row {
-    display: flex; align-items: center; gap: 4px; padding: 2px 0; cursor: default;
-    white-space: nowrap;
-  }
-  .color-label { flex: 1 1 auto; min-width: 90px; }
-  .color-swatch {
-    width: 34px; height: 18px; flex: none; border: 1px solid var(--hud-dim);
-    background: #000; padding: 0; cursor: pointer;
-  }
-  .color-swatch:hover { border-color: var(--hud-green); }
-  .color-reset {
-    flex: none; background: transparent; border: 1px solid var(--hud-dim); color: var(--hud-dim);
-    cursor: pointer; font-size: calc(11px * var(--text-scale)); line-height: 1; padding: 1px 4px;
-  }
-  .color-reset:hover { color: var(--hud-green); border-color: var(--hud-green); }
-  #legend {
-    position: absolute; top: 50px; left: 14px;
-    display: flex; flex-direction: column; gap: 3px;
-    color: var(--hud-dim); font-size: calc(10px * var(--text-scale)); letter-spacing: 0.03em;
-    cursor: pointer; user-select: none; -webkit-user-select: none;
-  }
-  .legend-bar { display: flex; gap: 6px; align-items: flex-start; }
-  .help-tag {
-    text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--hud-dim); padding: 1px 6px;
-    background: rgba(0, 10, 0, 0.6); color: var(--hud-dim); font: inherit; cursor: pointer;
-  }
-  .help-tag:hover { color: var(--hud-green); border-color: var(--hud-green); }
-  .legend-head {
-    text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--hud-dim);
-    padding: 1px 6px; width: fit-content; background: rgba(0, 10, 0, 0.6);
-  }
-  .legend-head::after { content: " +"; }
-  #legend.open .legend-head::after { content: " -"; }
-  .legend-rows {
-    display: none; flex-direction: column; gap: 3px; margin-top: 3px; padding: 4px 6px;
-    background: rgba(0, 10, 0, 0.6); color: var(--hud-green); width: fit-content;
-  }
-  #legend.open .legend-rows { display: flex; }
-  #legend .row { display: flex; align-items: center; gap: 6px; }
-  #legend svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; }
+  .map-btns button small { display: block; font-weight: normal; font-size: 0.92em; text-transform: none; letter-spacing: 0; }
+  .map-btns button.on { color: var(--m-accent); border-color: var(--m-accent); }
+  .map-btns button:focus:not(:focus-visible) { outline: none; }
+  @media (hover: hover) { .map-btns button:hover { border-color: var(--m-accent); color: var(--m-accent); } }
+  #menuBtn.combat { color: var(--combat); border-color: var(--combat); }
 
-  #devicesPanel .note { white-space: normal; max-width: 260px; margin: 2px 0 4px; }
-  #devicesPanel select { width: 100%; box-sizing: border-box; padding: 3px 2px; }
-  #devicesPanel canvas { margin: 8px 0 4px; }
-  #httpsFingerprint { word-break: break-all; color: var(--hud-green); }
-  #devicesPanel { min-width: 262px; }
-  .lan-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .feedback-link a { color: var(--hud-green); text-decoration: underline; }
-  .lan-row { display: flex; gap: 4px; align-items: center; }
-  #lanUrl {
-    flex: 1 1 auto; min-width: 0; background: #000; color: var(--hud-dim);
-    border: 1px solid var(--hud-dim); font: calc(10px * var(--text-scale)) "Consolas", monospace; padding: 2px 4px;
+  #menu, #statsCard {
+    position: absolute; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+    top: 14px; right: calc(30px + 78px * var(--text-scale)); background: var(--m-bg); color: var(--m-text);
+    border: 1px solid var(--m-border); border-radius: 8px; font: var(--m-font)/1.35 "Consolas", monospace;
   }
-  #lanCopy, .mini-btn {
+  #menu { width: calc(430px * var(--text-scale)); height: calc(450px * var(--text-scale)); max-width: calc(var(--vw, 100vw) - 44px - 78px * var(--text-scale)); max-height: calc(var(--vh, 100vh) - 28px); }
+  html.stats-card #menu { display: none; }
+  #menu *, #statsCard * { box-sizing: border-box; }
+  #menu button, #menu select, #menu input, #statsCard button { font: inherit; color: inherit; }
+  #menu button, #statsCard button { cursor: pointer; }
+  #menu :focus-visible, #statsCard :focus-visible { outline: 2px solid var(--m-accent); outline-offset: -2px; }
+  .m-head { display: flex; gap: 8px; padding: 8px; background: var(--m-head); flex: none; }
+  .m-head input { flex: 1; min-width: 0; height: 34px; background: var(--m-field); border: 1px solid var(--m-edge); border-radius: 5px; padding: 0 10px; }
+  #menuSearch::placeholder { color: var(--m-dim); }
+  #menuSearch::-webkit-search-cancel-button { display: none; }
+  .m-x { width: 34px; height: 34px; flex: none; background: none; border: 1px solid var(--m-edge); border-radius: 5px; padding: 0; }
+  .m-x.on { background: var(--m-on); }
+  .m-main { flex: 1; min-height: 0; display: flex; }
+  .m-nav { flex: none; background: var(--m-head); display: flex; flex-direction: column; width: calc(90px * var(--text-scale)); padding: 4px 0; overflow-y: auto; scrollbar-width: none; }
+  .m-nav button { flex: none; background: none; border: 0; border-left: 3px solid transparent; color: var(--m-dim); text-align: left; min-height: 40px; padding: 0 14px; }
+  .m-nav button.on { color: var(--m-text); background: var(--m-line); border-left-color: var(--m-accent); }
+  .m-body { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 14px 14px; scrollbar-gutter: stable; }
+  .m-body section { display: none; }
+  .m-body section.on { display: block; }
+  .m-cap { color: var(--m-dim); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 14px 0 4px; }
+  .m-box { background: var(--m-box); border-radius: 7px; }
+  .m-box.gap { margin-top: 10px; }
+  .m-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 4px 12px; border-top: 1px solid var(--m-line); }
+  .m-box > .m-row:first-child, .m-box > .m-fold:first-child > .m-row, .m-in > .m-row:first-child { border-top: 0; }
+  .m-row:has(> button[hidden]) { display: none; }
+  label.m-row { cursor: pointer; }
+  .m-row .t { flex: 1; min-width: 0; }
+  .m-row .t small { display: block; color: var(--m-dim); font-size: 0.85em; }
+  .m-row.wide { flex-wrap: wrap; }
+  .m-row.wide .seg { flex: 1 1 100%; margin-bottom: 6px; }
+  .m-foldbtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; text-align: left; min-height: 34px; padding: 0; }
+  .m-foldbtn .n { color: var(--m-dim); font-size: 0.92em; white-space: nowrap; }
+  .m-foldbtn i { width: 9px; height: 9px; flex: none; border: solid var(--m-accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); margin: 0 5px 0 2px; }
+  .m-foldbtn[aria-expanded=true] i { transform: rotate(45deg); }
+  .m-in { display: none; background: var(--m-in); padding: 8px 12px 10px; border-top: 1px solid var(--m-line); }
+  .m-fold.open > .m-in, #menu.searching .m-in { display: block; }
+  .m-in > .m-row { padding: 2px 0; min-height: 38px; }
+  .sw {
+    appearance: none; -webkit-appearance: none; width: 38px; height: 20px; flex: none; margin: 0; position: relative; cursor: pointer;
+    border-radius: 12px; background: var(--m-field); border: 1px solid var(--m-border);
+  }
+  .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--m-knob); }
+  .sw:checked { background: var(--m-on); }
+  .sw:checked::after { left: 20px; background: #fff; }
+  .seg { display: flex; background: var(--m-field); border: 1px solid var(--m-edge); border-radius: 6px; padding: 2px; gap: 2px; }
+  .seg button { flex: 1 1 0; background: none; border: 0; border-radius: 4px; min-height: 32px; padding: 0 10px; white-space: nowrap; }
+  .seg button.on { background: var(--m-on); color: #fff; }
+  .seg button:disabled { opacity: 0.45; cursor: default; }
+  .seg + .seg { margin-top: 6px; }
+  .m-row .seg button { min-height: 28px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .m-box > .tiles { padding: 8px; }
+  .tile { position: relative; display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 4px 10px; border-radius: 5px; background: var(--m-in); border: 1px solid var(--m-edge); color: var(--m-dim); text-align: left; line-height: 1.2; cursor: pointer; }
+  .tile input { appearance: none; -webkit-appearance: none; width: 9px; height: 9px; margin: 0; flex: none; border: 1px solid var(--m-dim); border-radius: 50%; cursor: pointer; }
+  .tile:has(input:checked) { background: var(--m-tile); border-color: var(--m-border); color: var(--m-text); }
+  .tile input:checked { background: var(--m-accent); border-color: var(--m-accent); }
+  .tile:has(input:focus-visible) { outline: 2px solid var(--m-accent); }
+  .tile .color-swatch { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1px solid #ffffff70; }
+  .tile em { display: none; margin-left: auto; font-style: normal; font-size: 0.8em; color: var(--m-accent); }
+  .tile.color-row { color: var(--m-text); }
+  .tile.changed em { display: block; }
+  .m-row select { background: var(--m-field); border: 1px solid var(--m-edge); border-radius: 5px; min-height: 30px; padding: 0 6px; max-width: 55%; }
+  .m-row select option { background: var(--m-field); }
+  .act { background: var(--m-line); border: 1px solid var(--m-border); border-radius: 5px; min-height: 30px; padding: 0 12px; min-width: 76px; text-decoration: none; text-align: center; color: var(--m-text); }
+  a.act { line-height: 28px; }
+  .act:disabled { opacity: 0.4; cursor: default; }
+  .act.active { color: var(--m-accent); }
+  #menu .note, .m-note { color: var(--m-dim); font-size: 0.92em; padding: 8px 2px 0; white-space: normal; }
+  .m-sub { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+  .m-box.pad { padding: 10px 12px; }
+  .control-set { color: var(--m-dim); font-size: 0.85em; display: block; overflow-wrap: anywhere; }
+  .control-set.learning { color: var(--combat); }
+  #menu.searching section { display: block; }
+  #menu.searching section:not(:has(.hit)), #menu.searching [data-find]:not(.hit), #menu.searching .m-box:not(:has(.hit)), #menu.searching .m-fold:not(:has(.hit)),
+  #menu.searching .m-cap, #menu.searching .m-fold > .m-row, #menu.searching .no-find { display: none !important; }
+  #menu.searching section::before { content: attr(aria-label); display: block; color: var(--m-dim); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 14px 0 4px; }
+  #menu.searching .m-box { margin: 0 0 4px; }
+  .legend-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; padding: 8px 12px; }
+  .legend-rows .row { display: flex; align-items: center; gap: 9px; min-height: 28px; }
+  .legend-rows svg { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; color: var(--m-accent); }
+  html:not(.game-icons) .only-game-icons { display: none; }
+
+  /* a long explanation of a switch, shown when the mouse rests on it or a finger is held on it */
+  .note-tip {
+    display: none; position: absolute; left: 8px; right: 8px; top: calc(100% - 2px); z-index: 6; padding: 6px 9px; border-radius: 5px;
+    background: var(--m-field); border: 1px solid var(--m-border); color: var(--m-text); font-size: 0.92em; white-space: normal; box-shadow: 0 3px 12px #000a; pointer-events: none;
+  }
+  .show-note .note-tip { display: block; }
+
+  /* picking a color, inside Style */
+  .cp-body { display: flex; gap: 14px; }
+  #cpHoney { flex: 1 1 0; min-width: 0; max-height: 290px; touch-action: manipulation; }
+  #cpHoney polygon { stroke: var(--m-bg); stroke-width: 1.2; cursor: pointer; }
+  #cpHoney polygon:hover { stroke: #fff; stroke-width: 2; }
+  #cpHoney polygon.selected { stroke: #fff; stroke-width: 3; }
+  .cp-right { flex: 0 0 calc(98px * var(--text-scale)); display: flex; flex-direction: column; gap: 9px; justify-content: center; }
+  .cp-right label { color: var(--m-dim); font-size: 0.85em; flex: 1; min-width: 0; }
+  .cp-right input { width: 100%; height: 32px; background: var(--m-field); border: 1px solid var(--m-edge); border-radius: 5px; padding: 0 5px; appearance: textfield; -moz-appearance: textfield; color: var(--m-text); }
+  .cp-right input::-webkit-inner-spin-button { display: none; }
+  .cp-right .act { padding: 4px; min-width: 0; }
+  .cp-rgb, .cp-two { display: flex; gap: 5px; }
+  .cp-two span { flex: 1; font-size: 0.85em; color: var(--m-dim); text-align: center; }
+  .cp-two i { display: block; height: 34px; border-radius: 5px; border: 1px solid #ffffff40; margin-bottom: 3px; }
+  #cpGrays { display: flex; gap: 4px; margin: 12px 0 0; }
+  #cpGrays button { flex: 1; height: 28px; border: 1px solid var(--m-edge); border-radius: 4px; padding: 0; }
+  #cpGrays button.selected { outline: 2px solid #fff; }
+
+  /* phone or tablet, inside Device */
+  #devicesPanel canvas { display: block; margin: 10px 0; image-rendering: pixelated; max-width: 100%; }
+  #httpsFingerprint { word-break: break-all; color: var(--m-accent); }
+  .lan-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; }
+  .lan-row { display: flex; gap: 4px; align-items: center; }
+  #lanUrl { flex: 1 1 auto; min-width: 0; height: 30px; background: var(--m-field); border: 1px solid var(--m-edge); border-radius: 5px; padding: 0 8px; }
+  .mini-btn {
     flex: none; background: transparent; border: 1px solid var(--hud-dim); color: var(--hud-dim);
     font: calc(10px * var(--text-scale)) "Consolas", monospace; text-transform: uppercase; padding: 2px 6px; cursor: pointer;
   }
-  #lanCopy:hover, .mini-btn:hover { color: var(--hud-green); border-color: var(--hud-green); }
-  #devicesPanel .mini-btn { margin-top: 2px; }
-  .preset-row { display: flex; flex-wrap: wrap; gap: 4px; }
-  .mini-btn.active { color: var(--hud-green); border-color: var(--hud-green); }
-  .mini-btn[disabled] { opacity: 0.45; cursor: default; }
+  .mini-btn:hover { color: var(--hud-green); border-color: var(--hud-green); }
+  .exp-tag { padding: 0 5px; border: 1px solid #ffb020; border-radius: 3px; color: #ffb020; font-size: 0.78em; letter-spacing: 0.06em; }
+
+  /* stats: in the menu, and as a card of its own after a round and with the game's scoreboard */
+  #statsCard { width: calc(305px * var(--text-scale)); max-width: calc(var(--vw, 100vw) - 44px - 78px * var(--text-scale)); max-height: calc(var(--vh, 100vh) - 28px); }
+  .card-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--m-head); flex: none; }
+  .card-head b { flex: 1; font-size: 1.15em; letter-spacing: 0.06em; }
+  .card-head small { display: block; font-weight: normal; font-size: 0.74em; letter-spacing: 0; color: var(--m-dim); }
+  .card-head.victory { border-top: 3px solid #3fdb5e; } .card-head.victory b { font-size: 1.5em; color: #3fdb5e; }
+  .card-head.defeat { border-top: 3px solid #ff5a3c; } .card-head.defeat b { font-size: 1.5em; color: #ff7d64; }
+  .card-head.victory small, .card-head.defeat small { font-size: 0.57em; }
+  #statsCardBody { overflow-y: auto; padding: 10px 4px 14px 14px; scrollbar-gutter: stable; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--m-box); border-radius: 7px; }
+  .nums div { text-align: center; padding: 9px 2px 8px; }
+  .nums div + div { border-left: 1px solid var(--m-line); }
+  .nums b { display: block; font-size: 1.9em; line-height: 1.1; }
+  .nums.low b { font-size: 1.45em; color: var(--m-dim); }
+  .nums span { font-size: 0.85em; color: var(--m-dim); }
+  .st-lines { background: var(--m-box); border-radius: 7px; margin-top: 8px; }
+  .st-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; border-top: 1px solid var(--m-line); }
+  .st-line:first-child { border-top: 0; }
+  .st-line.two { display: block; } .st-line.two span { display: block; }
+  .st-line span:first-child { color: var(--m-dim); }
+  .st-line:not(.two) span:last-child { text-align: right; }
+  .st-lines table { width: 100%; border-collapse: collapse; }
+  .st-lines td, .st-lines th { padding: 5px 12px; text-align: right; font-weight: normal; }
+  .st-lines td:first-child, .st-lines th:first-child { text-align: left; }
+  .st-lines th { color: var(--m-dim); font-size: 0.85em; }
+  .st-lines tr + tr { border-top: 1px solid var(--m-line); }
+  .st-more { width: 100%; margin-top: 10px; }
+
+  /* what the colors of the map look mean */
+  #lookKey { position: absolute; left: 14px; top: 50px; z-index: 1; background: rgba(3, 10, 5, 0.82); color: #d9ecd9; border-radius: 5px; padding: 7px 9px; font: calc(9px * var(--text-scale))/1.5 "Consolas", monospace; pointer-events: none; }
+  #lookKey i { display: inline-block; width: 11px; height: 11px; border: 1px solid #8fae92; margin-right: 7px; vertical-align: -1px; }
+  #lookKey .bar { height: 10px; min-width: calc(130px * var(--text-scale)); }
+  #lookKey .ends { display: flex; justify-content: space-between; }
+
+  /* a thin bar whose space is always kept free, so nothing moves when it shows up */
+  .m-body::-webkit-scrollbar, #statsCardBody::-webkit-scrollbar, #startScreen::-webkit-scrollbar, #helpDialog::-webkit-scrollbar { width: 10px; }
+  .m-body::-webkit-scrollbar-button, #statsCardBody::-webkit-scrollbar-button, #startScreen::-webkit-scrollbar-button, #helpDialog::-webkit-scrollbar-button { display: none; height: 0; }
+  .m-body::-webkit-scrollbar-track, #statsCardBody::-webkit-scrollbar-track, #startScreen::-webkit-scrollbar-track, #helpDialog::-webkit-scrollbar-track { background: transparent; }
+  .m-body::-webkit-scrollbar-thumb, #statsCardBody::-webkit-scrollbar-thumb, #startScreen::-webkit-scrollbar-thumb, #helpDialog::-webkit-scrollbar-thumb { background: var(--m-border); border-radius: 5px; border: 3px solid var(--m-bg); }
+  @supports not selector(::-webkit-scrollbar) { .m-body, #statsCardBody, #startScreen, #helpDialog { scrollbar-width: thin; scrollbar-color: var(--m-border) transparent; } }
+  @media (hover: none) { .m-body, #statsCardBody { padding-right: 14px; scrollbar-gutter: auto; } }
+  @media (pointer: coarse) { .map-btns button { min-height: 42px; } .act, .m-row .seg button, .m-row select { min-height: 36px; } .seg button { min-height: 36px; } a.act { line-height: 34px; } }
+
+  /* A phone held upright: the menu comes up from the bottom, with the topics in two rows. narrow and short are set by resize(),
+     from the size the page really has, so a page turned with Rotate counts as the landscape screen it is. */
+  html.narrow #menu, html.narrow #statsCard { top: auto; left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; }
+  html.narrow #menu { height: 66%; max-height: none; }
+  html.narrow #statsCard { max-height: 80%; }
+  html.narrow .m-main { flex-direction: column; }
+  html.narrow .m-nav { flex-direction: row; flex-wrap: wrap; width: auto; padding: 0 4px 4px; overflow: visible; }
+  html.narrow .m-nav button { flex: 1 1 25%; min-height: 38px; text-align: center; border-left: 0; border-bottom: 2px solid transparent; padding: 0; }
+  html.narrow .m-nav button.on { border-bottom-color: var(--m-accent); }
+  html.narrow .seg button { padding: 0 6px; }
+  html.narrow .map-btns { right: 8px; }
+  html.narrow body:has(#menu:not([hidden]), #statsCard:not([hidden])) :is(#mapBtns, #gridRef, #lookKey) { visibility: hidden; }
+  html.short #menu, html.short #statsCard { top: 6px; max-height: calc(var(--vh, 100vh) - 12px); }
+  html.short #menu { height: calc(var(--vh, 100vh) - 12px); width: min(calc(430px * var(--text-scale)), 600px); }
+  html.short .m-nav button { min-height: 30px; }
+  html.short #topBtns { top: 6px; }
 
   /* Start screen: shown on the game PC when LAN access is on, before the map starts. */
   #startScreen, #lanConsent, #helpDialog {
@@ -241,7 +298,7 @@
   .help-card p, .help-card ol { margin: 0 0 6px; line-height: 1.5; }
   .help-card ol { padding-left: 22px; }
   .help-card a { color: var(--hud-green); }
-  .start-error, .lan-error { color: var(--hostile); }
+  .start-error, #menu .lan-error { color: var(--hostile); }
   .start-error { margin: 8px 0; }
   .lan-consent-text { line-height: 1.5; margin: 0 0 12px; }
   .start-card { box-sizing: border-box; width: min(560px, 100%); padding: 24px 16px; margin: auto 0; }
@@ -269,75 +326,13 @@
   }
   #lanQr { display: block; margin-top: 6px; image-rendering: pixelated; max-width: 100%; }
 
-  /* Dark outline behind the page's own text (status, grid reference, legend). The map's
+  /* Dark outline behind the page's own text (status, grid reference). The map's
      canvas text gets the same outline in drawText(). */
-  :root[data-outline] #status, :root[data-outline] #legend, :root[data-outline] #themeWarning {
+  :root[data-outline] #status, :root[data-outline] #themeWarning {
     text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
   }
   :root[data-outline] #gridRef { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 4px rgba(63,219,94,0.5); }
 
-  /* Color picker: a honeycomb of colors like the usual web color pickers. */
-  #cpBackdrop {
-    position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55);
-    display: flex; align-items: center; justify-content: center;
-  }
-  #cpBackdrop[hidden] { display: none; }
-  #colorPicker {
-    box-sizing: border-box; background: #060d06; border: 1px solid var(--hud-dim);
-    color: var(--hud-dim); padding: 10px; width: 330px; max-width: calc(var(--vw, 100vw) - 20px);
-    max-height: calc(var(--vh, 100vh) - 20px); overflow: auto;
-    font: calc(11px * var(--text-scale)) "Consolas", monospace;
-  }
-  .cp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--hud-green); text-transform: uppercase; letter-spacing: 0.05em; }
-  #cpClose, #cpReset {
-    background: transparent; border: 1px solid var(--hud-dim); color: var(--hud-dim); cursor: pointer;
-    font: inherit; padding: 2px 8px; text-transform: uppercase;
-  }
-  #cpClose:hover, #cpReset:hover { color: var(--hud-green); border-color: var(--hud-green); }
-  #cpHoney { display: block; width: 100%; height: auto; touch-action: manipulation; }
-  #cpHoney polygon { stroke: #060d06; stroke-width: 1.2; cursor: pointer; }
-  #cpHoney polygon:hover { stroke: #fff; stroke-width: 2; }
-  #cpHoney polygon.selected { stroke: #fff; stroke-width: 3; }
-  #cpGrays { display: flex; gap: 3px; margin: 8px 0 6px; }
-  #cpGrays button { flex: 1 1 0; height: 26px; border: 1px solid #060d06; padding: 0; cursor: pointer; }
-  #cpGrays button.selected { outline: 2px solid #fff; outline-offset: 0; }
-  .cp-rgb { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-  .cp-tag { width: 34px; color: var(--hud-green); }
-  .cp-rgb input {
-    min-width: 0; flex: 1 1 0; background: #000; color: var(--hud-green); border: 1px solid var(--hud-dim);
-    font: inherit; padding: 4px 4px;
-  }
-  .cp-preview { flex: none; width: 40px; height: 24px; border: 1px solid var(--hud-dim); }
-
-  /* Panels never taller or wider than the screen, scrolling inside if needed. */
-  .panel { box-sizing: border-box; max-width: calc(var(--vw, 100vw) - 28px); overflow: auto; }
-  /* Scrollbars in the same look as the rest: thin, the dim HUD color, no track. (The webkit rules are for older browsers.) */
-  .panel, #colorPicker, #legend .legend-rows, #startScreen { scrollbar-width: thin; scrollbar-color: var(--hud-dim) transparent; }
-  .panel::-webkit-scrollbar, #colorPicker::-webkit-scrollbar, #legend .legend-rows::-webkit-scrollbar, #startScreen::-webkit-scrollbar { width: 6px; height: 6px; }
-  .panel::-webkit-scrollbar-thumb, #colorPicker::-webkit-scrollbar-thumb, #legend .legend-rows::-webkit-scrollbar-thumb, #startScreen::-webkit-scrollbar-thumb { background: var(--hud-dim); border-radius: 3px; }
-  .panel::-webkit-scrollbar-track, #colorPicker::-webkit-scrollbar-track, #legend .legend-rows::-webkit-scrollbar-track, #startScreen::-webkit-scrollbar-track { background: transparent; }
-
-  /* Touch screens: bigger targets for fingers. */
-  @media (pointer: coarse) {
-    #controls button { padding: 9px 12px; }
-    .panel label { padding: 5px 0; }
-    .panel summary { padding: 6px 0; }
-    .panel select { padding: 4px 2px; }
-    .panel input[type=checkbox] { width: 18px; height: 18px; }
-    .color-reset { padding: 4px 8px; }
-  }
-  /* Short screens (a phone held sideways): the buttons go in a row so the panels get
-     the height, and the color picker puts the numbers beside the honeycomb. */
-  @media (max-height: 520px) {
-    #controls { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; max-width: calc(var(--vw, 100vw) - 28px - 250px); }
-    #controls button { padding: 5px 9px; }
-    #status { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #colorPicker { width: min(660px, calc(var(--vw, 100vw) - 20px)); max-height: calc(var(--vh, 100vh) - 12px); }
-    .cp-body { display: flex; gap: 14px; align-items: flex-start; }
-    .cp-left { flex: 0 0 auto; width: min(300px, calc((var(--vh, 100vh) - 110px) * 1.12)); }
-    .cp-right { flex: 1 1 auto; min-width: 190px; }
-  }
-  #legend .legend-rows { max-height: calc(var(--vh, 100vh) - 106px); overflow: auto; }
   /* The start screen on a short screen: the code beside the text, the two choices side by side. */
   @media (max-height: 520px) {
     .start-card { width: min(800px, 100%); padding: 10px 16px; }
@@ -355,13 +350,7 @@
   html.rot90 body { transform: translate(var(--pw), 0) rotate(90deg); }
   html.rot270 body { transform: translate(0, var(--ph)) rotate(-90deg); }
   /* The same as the short screen rules above, for a screen that is only short once it is turned. */
-  html.rot.eff-short #controls { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; max-width: calc(var(--vw) - 28px - 250px); }
-  html.rot.eff-short #controls button { padding: 5px 9px; }
   html.rot.eff-short #status { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html.rot.eff-short #colorPicker { width: min(660px, calc(var(--vw) - 20px)); max-height: calc(var(--vh) - 12px); }
-  html.rot.eff-short .cp-body { display: flex; gap: 14px; align-items: flex-start; }
-  html.rot.eff-short .cp-left { flex: 0 0 auto; width: min(300px, calc((var(--vh) - 110px) * 1.12)); }
-  html.rot.eff-short .cp-right { flex: 1 1 auto; min-width: 190px; }
   html.rot.eff-short .start-card { width: min(800px, 100%); padding: 10px 16px; }
   html.rot.eff-short .start-card h2 { margin-bottom: 6px; }
   html.rot.eff-short .start-choices { flex-direction: row; }
@@ -371,7 +360,6 @@
 
   /* Narrow screens (phones). */
   @media (max-width: 700px) {
-    #controls { right: 8px; }
     #status { left: 14px; }
     #gridRef { right: 8px; }
     #themeWarning { left: 8px; max-width: calc(var(--vw, 100vw) - 110px); }
@@ -389,13 +377,269 @@
 </head>
 <body>
 <div id="status">connecting...</div>
-<div id="legend" title="Tap to open or close">
-  <div class="legend-bar">
-    <div class="legend-head" id="legendHead">legend</div>
-    <button type="button" class="help-tag" id="helpBtn" title="How this works">? help</button>
-  </div>
-  <div class="legend-rows">
-  <div class="row"><svg viewBox="0 0 16 16"><polygon points="8,2 13,12 8,9 3,12" fill="currentColor" stroke="none"/></svg>Plane</div>
+<div id="gridRef"></div>
+<div id="combatBar" hidden>
+  <span class="txt"><span class="head"><span class="full">combat view</span><span class="short">combat</span></span><span class="detail"><span class="sep1"> &middot; </span><span id="combatWhat"></span></span> &middot; <span id="combatHidden"></span></span>
+  <button type="button" id="combatShowAll" title="Back to the All preset. Your own boxes stay under My choice."><span class="full">show all</span><span class="short">all</span></button>
+</div>
+<div id="themeWarning">Live theme not loaded yet - showing fallback palette. It will switch over by itself once you're in a mission.</div>
+<div class="map-btns" id="topBtns"><button type="button" id="menuBtn" aria-expanded="false">&#9776; menu</button></div>
+<div class="map-btns" id="mapBtns">
+  <button type="button" id="recenterBtn" title="Back to your aircraft in the middle">center</button>
+  <button type="button" id="mapUpBtn" title="Turns the map so that north is up, or so that your heading is up">north up</button>
+  <button type="button" id="lookBtn" title="Normal, Night (colors by height) or Low flying (what is higher than you)">map look<small id="lookName">Normal</small></button>
+</div>
+<div id="lookKey" hidden></div>
+<div id="menu" role="dialog" aria-label="Menu" hidden>
+<div class="m-head"><input type="search" id="menuSearch" placeholder="Search, for example jam" aria-label="Search settings" autocomplete="off"><button type="button" class="m-x" data-tab-btn="help" aria-label="Help and symbols" title="Help and symbols">?</button><button type="button" class="m-x" id="menuClose" aria-label="Close">&#10005;</button></div>
+<div class="m-main"><nav class="m-nav"><button type="button" data-tab-btn="units">Units</button><button type="button" data-tab-btn="map">Map</button><button type="button" data-tab-btn="flying">Flying</button><button type="button" data-tab-btn="warn">Warnings</button><button type="button" data-tab-btn="look">Style</button><button type="button" data-tab-btn="keys">Keys</button><button type="button" data-tab-btn="page">Device</button><button type="button" data-tab-btn="stats">Stats</button></nav>
+<div class="m-body" id="menuBody">
+<div class="note" id="menuNothing" hidden>Nothing found.</div>
+<section data-tab="units" aria-label="Units">
+<div class="m-cap">Show on the map</div>
+<div class="no-find">
+<div class="seg" role="group" aria-label="Show on the map"><button type="button" data-preset="all">All</button><button type="button" data-preset="combat">Combat</button><button type="button" data-preset="minimal">Minimal</button><button type="button" data-preset="custom" title="Back to the switches as you set them yourself">My choice</button></div>
+<div class="seg" role="group" aria-label="Combat for" id="combatFor"><button type="button" data-preset="combatAll" title="Shows what all the weapons you carry can hit">All my weapons</button><button type="button" data-preset="combatSelected" title="Shows what the weapon you have selected can hit">Selected weapon</button></div>
+<div class="note" id="presetNote"></div></div>
+<div class="m-box gap">
+<label class="m-row" data-find="fair play only shows what your cockpit shows you units"><span class="t">Fair play<small>only shows what your cockpit shows you</small></span><input type="checkbox" class="sw" data-group="display" data-key="fairPlay"></label>
+</div>
+<div class="m-cap">Choose in detail</div>
+<div class="m-box">
+<div class="m-fold" data-fold="unitTypes"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Unit types</span><span class="n"></span><i></i></button></div>
+<div class="m-in">
+<div class="tiles">
+<label class="tile" data-find="plane units unit types"><input type="checkbox" data-group="unitTypes" data-key="plane">Plane</label>
+<label class="tile" data-find="helicopter units unit types"><input type="checkbox" data-group="unitTypes" data-key="helicopter">Helicopter</label>
+<label class="tile" data-find="tank units unit types"><input type="checkbox" data-group="unitTypes" data-key="tank">Tank</label>
+<label class="tile" data-find="apc units unit types"><input type="checkbox" data-group="unitTypes" data-key="apc">APC</label>
+<label class="tile" data-find="radar units unit types"><input type="checkbox" data-group="unitTypes" data-key="radar">Radar</label>
+<label class="tile" data-find="aa / sam units unit types"><input type="checkbox" data-group="unitTypes" data-key="aa">AA / SAM</label>
+<label class="tile" data-find="ship units unit types"><input type="checkbox" data-group="unitTypes" data-key="ship">Ship</label>
+<label class="tile" data-find="vehicle units unit types"><input type="checkbox" data-group="unitTypes" data-key="vehicle">Vehicle</label>
+<label class="tile" data-find="building units unit types"><input type="checkbox" data-group="unitTypes" data-key="building">Building</label>
+<label class="tile" data-find="ejected pilot units unit types"><input type="checkbox" data-group="unitTypes" data-key="pilot">Ejected pilot</label>
+<label class="tile" data-note="Units that belong to neither side, like neutral buildings. Friendly and enemy units are not affected. Missiles and airbases are always shown." data-find="neutral units units unit types"><input type="checkbox" data-group="unitTypes" data-key="neutral">Neutral units</label>
+</div>
+</div></div>
+<div class="m-fold" data-fold="mySide"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Friendly AI</span><span class="n"></span><i></i></button></div>
+<div class="m-in">
+<div class="tiles">
+<label class="tile" data-note="Only units on your own side. Presets and Combat leave these boxes as you set them." data-find="vehicles units friendly ai"><input type="checkbox" data-group="mySide" data-key="ground">Vehicles</label>
+<label class="tile" data-find="buildings units friendly ai"><input type="checkbox" data-group="mySide" data-key="building">Buildings</label>
+<label class="tile" data-find="ships units friendly ai"><input type="checkbox" data-group="mySide" data-key="ship">Ships</label>
+<label class="tile" data-note="Human pilots on your side are always shown." data-find="ai aircraft units friendly ai"><input type="checkbox" data-group="mySide" data-key="aircraft">AI aircraft</label>
+</div>
+</div></div>
+<div class="m-fold" data-fold="weapons"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Missiles and bombs</span><span class="n"></span><i></i></button></div>
+<div class="m-in">
+<div class="tiles">
+<label class="tile" data-find="air-to-air units missiles and bombs"><input type="checkbox" data-group="weapons" data-key="air2air">Air-to-air</label>
+<label class="tile" data-find="air-to-ground units missiles and bombs"><input type="checkbox" data-group="weapons" data-key="air2ground">Air-to-ground</label>
+<label class="tile" data-find="no lock / other units missiles and bombs"><input type="checkbox" data-group="weapons" data-key="unlocked">No lock / other</label>
+</div>
+</div></div>
+<div class="m-fold" data-fold="trails"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Trails</span><span class="n"></span><i></i></button><input type="checkbox" class="sw" data-master="trails" aria-label="Trails"></div>
+<div class="m-in">
+<label class="m-row" data-find="friendly aircraft units trails"><span class="t">Friendly aircraft</span><input type="checkbox" class="sw" data-group="trails" data-key="friendlyAircraft"></label>
+<label class="m-row" data-find="enemy aircraft units trails"><span class="t">Enemy aircraft</span><input type="checkbox" class="sw" data-group="trails" data-key="enemyAircraft"></label>
+<label class="m-row" data-find="friendly missiles, bombs units trails"><span class="t">Friendly missiles, bombs</span><input type="checkbox" class="sw" data-group="trails" data-key="friendlyMissiles"></label>
+<label class="m-row" data-find="enemy missiles, bombs units trails"><span class="t">Enemy missiles, bombs</span><input type="checkbox" class="sw" data-group="trails" data-key="enemyMissiles"></label>
+<label class="m-row" data-find="ground and ships units trails"><span class="t">Ground and ships</span><input type="checkbox" class="sw" data-group="trails" data-key="other"></label>
+</div></div>
+</div>
+<div class="m-cap">Names and info</div>
+<div class="m-box">
+<label class="m-row" data-find="pilot names units"><span class="t">Pilot names</span><input type="checkbox" class="sw" data-group="display" data-key="showPilotNames"></label>
+<label class="m-row" data-find="real names off: callsigns instead units"><span class="t">Real names<small>off: callsigns instead</small></span><input type="checkbox" class="sw" data-group="display" data-key="realNames"></label>
+<label class="m-row" data-note="Name, type, side, and distance and bearing from you. Speed, altitude and heading for aircraft of your own side, and for enemy aircraft while your side has fresh info on them, like the game's own map tooltip." data-find="info card when you tap or hover a unit units"><span class="t">Info card<small>when you tap or hover a unit</small></span><input type="checkbox" class="sw" data-group="display" data-key="infoCard"></label>
+</div>
+</section>
+<section data-tab="map" aria-label="Map">
+<div class="m-cap">Shown on the map</div>
+<div class="m-box">
+<label class="m-row" data-note="What your side has to do in this mission, the same markers as on the game's own map." data-find="mission objectives map"><span class="t">Mission objectives</span><input type="checkbox" class="sw" data-group="overlays" data-key="objectives"></label>
+<label class="m-row" data-find="runway lines help you line up for landing map"><span class="t">Runway lines<small>help you line up for landing</small></span><input type="checkbox" class="sw" data-group="overlays" data-key="runwayGuides"></label>
+<label class="m-row" data-find="grid map"><span class="t">Grid</span><input type="checkbox" class="sw" data-group="overlays" data-key="grid"></label>
+<label class="m-row" data-find="scale bar map"><span class="t">Scale bar</span><input type="checkbox" class="sw" data-group="overlays" data-key="scaleBar"></label>
+<label class="m-row" data-find="distance rings map"><span class="t">Distance rings</span><select id="ringSelect"><option value="off">Off</option><option value="all">All four</option><option value="0">5 km only</option><option value="1">10 km only</option><option value="2">20 km only</option><option value="3">40 km only</option></select></label>
+<label class="m-row" data-note="Where you crashed, were shot down or ejected stays on the map as LAST POSITION until you have a new one, and for 10 seconds after. Leaving an aircraft after a landing leaves no mark." data-find="last position where you crashed, were shot down or ejected map"><span class="t">Last position<small>where you crashed, were shot down or ejected</small></span><input type="checkbox" class="sw" data-group="display" data-key="lastPosition"></label>
+</div>
+<div class="m-cap">View</div>
+<div class="m-box">
+<div class="m-row" data-note="North keeps the map the way it is. Your heading turns the map so that you always fly up the screen. A small compass shows where north is." data-find="top of the map map"><span class="t">Top of the map</span><select id="mapUpSelect" hidden><option value="north">North</option><option value="heading">Heading</option></select><div class="seg" role="group" aria-label="Top of the map" data-for="mapUpSelect"><button type="button" data-v="north">North</button><button type="button" data-v="heading">Heading</button></div></div>
+<div class="m-row" data-note="Game draws every unit with the icon the game's own map uses, taken from your running game. The legend is hidden then. Buildings keep their own symbol." data-find="unit icons map"><span class="t">Unit icons</span><select id="iconStyleSelect" hidden><option value="ours">NOTacMap</option><option value="game">Game</option></select><div class="seg" role="group" aria-label="Unit icons" data-for="iconStyleSelect"><button type="button" data-v="ours">NOTacMap</button><button type="button" data-v="game">Game</button></div></div>
+<div class="m-row" data-note="Auto follows the unit setting in the game. Meters: m, km, km/h. Feet: ft, nm, kt." data-find="meters or feet map"><span class="t">Meters or feet</span><select id="unitsSelect" hidden><option value="game">Auto</option><option value="metric">Meters</option><option value="imperial">Feet</option></select><div class="seg" role="group" aria-label="Meters or feet" data-for="unitsSelect"><button type="button" data-v="game">Auto</button><button type="button" data-v="metric">Meters</button><button type="button" data-v="imperial">Feet</button></div></div>
+</div>
+<div class="m-cap">Measuring</div>
+<div class="m-box">
+<label class="m-row" data-note="Press on a unit and drag: a line from it to the pointer shows bearing and range. Over an aircraft it also shows its altitude and aspect (hot, flank, beam, drag), like a BRAA call. If your side hasn't seen that aircraft for a while, you get the altitude it was last seen at, marked (old), and no aspect. It stays only while you hold, and fades out after you let go." data-find="measuring tool press on a unit and drag map"><span class="t">Measuring tool<small>press on a unit and drag</small></span><input type="checkbox" class="sw" data-group="display" data-key="measureTool"></label>
+<label class="m-row" data-note="How long the measuring line stays after you let go. With Stay, it stays until you tap or click empty map, press Esc, or start a new one. A line that stays keeps measuring: an end on a unit follows that unit, an end on empty map stays on that spot." data-find="line stays for map"><span class="t">Line stays for</span><select id="measureHoldSelect"><option value="1">1 s</option><option value="1.5">1.5 s</option><option value="2">2 s</option><option value="2.5">2.5 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option><option value="stay">Stay until you tap again</option></select></label>
+</div>
+</section>
+<section data-tab="flying" aria-label="Flying">
+<div class="m-cap">In flight</div>
+<div class="m-box">
+<div class="m-fold" data-fold="radar"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Your radar</span><span class="n"></span><i></i></button><input type="checkbox" class="sw" data-master="radar" aria-label="Your radar"></div>
+<div class="m-in">
+<label class="m-row" data-note="The radar's range number from the game, as a thin outline: a cone where your radar looks, or a circle for an all-round radar. A small fighter is only seen well inside it, a big ship or bomber near the edge. Gone while your radar is off." data-find="radar cone where your radar looks flying your radar"><span class="t">Radar cone<small>where your radar looks</small></span><input type="checkbox" class="sw" data-group="display" data-key="radarCone"></label>
+<label class="m-row" data-note="Off: the whole cone lights up once each time your radar scans, which is what the game tells. On: a line crosses the cone instead. It looks like a radar scope, but the radar does not really scan from one side to the other." data-find="moving sweep off: the whole cone lights up on each scan flying your radar"><span class="t">Moving sweep<small>off: the whole cone lights up on each scan</small></span><input type="checkbox" class="sw" data-group="display" data-key="radarSweep"></label>
+<label class="m-row" data-note="An aircraft your radar just found gets a line from you and DETECTED for its first 3 scans, weaker each time. One that is off the screen gets its tag at the edge, with name and distance." data-find="lines to new contacts what your radar just found flying your radar"><span class="t">Lines to new contacts<small>what your radar just found</small></span><input type="checkbox" class="sw" data-group="display" data-key="findLines"></label>
+<label class="m-row" data-note="Corner brackets on what your own radar and eyes see right now. Close ones are grouped with a count. Hidden when you zoom far out." data-find="brackets on contacts what your radar and eyes see right now flying your radar"><span class="t">Brackets on contacts<small>what your radar and eyes see right now</small></span><input type="checkbox" class="sw" data-group="display" data-key="findBrackets"></label>
+</div></div>
+<div class="m-fold" data-fold="range"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Weapon range</span><span class="n"></span><i></i></button><input type="checkbox" class="sw" data-master="range" aria-label="Weapon range"></div>
+<div class="m-in">
+<label class="m-row" data-find="range circle or cone how far your weapon reaches flying weapon range"><span class="t">Range circle or cone<small>how far your weapon reaches</small></span><input type="checkbox" class="sw" data-group="overlays" data-key="weaponRange"></label>
+<label class="m-row" data-find="color the cone target in range flying weapon range"><span class="t">Color the cone<small>target in range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueFill"></label>
+<label class="m-row" data-find="tighter target brackets target in range flying weapon range"><span class="t">Tighter target brackets<small>target in range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueBrackets"></label>
+<label class="m-row" data-find="highlight the range number target in range flying weapon range"><span class="t">Highlight the range number<small>target in range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueNumber"></label>
+<label class="m-row" data-find="one soft fade when a target comes into range flying weapon range"><span class="t">One soft fade<small>when a target comes into range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueFade"></label>
+<label class="m-row" data-find="turn arrows in range, but off to the side flying weapon range"><span class="t">Turn arrows<small>in range, but off to the side</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueSteer"></label>
+<label class="m-row" data-find="distance still to go until the target is in range flying weapon range"><span class="t">Distance still to go<small>until the target is in range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueClosing"></label>
+<label class="m-row" data-find="number of targets in range flying weapon range"><span class="t">Number of targets in range</span><input type="checkbox" class="sw" data-group="display" data-key="cueCount"></label>
+</div></div>
+</div>
+<div class="m-cap">Bombs</div>
+<div class="m-box">
+<label class="m-row" data-note="While an unguided bomb is selected: where it would land if you let it go now, worked out the way the cockpit's own bombing display does it, with the time the bomb needs to fall. The bomb's blast ring is drawn around that point (the real blast radius of a nuclear bomb, how far the blast and fragments reach for an ordinary one)." data-find="impact point where your bomb would land now flying"><span class="t">Impact point<small>where your bomb would land now</small></span><input type="checkbox" class="sw" data-group="display" data-key="bombImpact"></label>
+<label class="m-row" data-note="A ring with the real blast radius (from the game's own numbers) around the marked target while you have a nuclear weapon selected, around a nuclear missile that is on its way, and where one went off, for a minute." data-find="nuclear blast radius flying"><span class="t">Nuclear blast radius</span><input type="checkbox" class="sw" data-group="display" data-key="nukeRadius"></label>
+</div>
+</section>
+<section data-tab="warn" aria-label="Warnings">
+<div class="m-cap">Warnings</div>
+<div class="m-box">
+<div class="m-fold" data-fold="missile"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Missiles</span><span class="n"></span><i></i></button></div>
+<div class="m-in">
+<label class="m-row" data-note="Beyond the warning tone and the arrows, this is extra information from the map." data-find="missile speed and eta eta: seconds until it hits warnings missiles"><span class="t">Missile speed and ETA<small>ETA: seconds until it hits</small></span><input type="checkbox" class="sw" data-group="display" data-key="showMissileEta"></label>
+<label class="m-row" data-note="The aircraft that fired a missile at you gets a red ring and the tag ATTACKER, when it is on your map." data-find="who fired at you red ring with attacker warnings missiles"><span class="t">Who fired at you<small>red ring with ATTACKER</small></span><input type="checkbox" class="sw" data-group="display" data-key="threatFocus"></label>
+<label class="m-row" data-note="One soft glow at the screen edge when a missile starts coming at you (red) or when the jamming on you starts (yellow). It fades by itself and never repeats." data-find="glow at the screen edge new missile or jamming, one fade, no flashing warnings missiles"><span class="t">Glow at the screen edge<small>new missile or jamming, one fade, no flashing</small></span><input type="checkbox" class="sw" data-group="display" data-key="pulse"></label>
+</div></div>
+<div class="m-fold" data-fold="enemyRadar"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Enemy radar</span><span class="n"></span><i></i></button><input type="checkbox" class="sw" data-master="enemyRadar" aria-label="Enemy radar"></div>
+<div class="m-in">
+<label class="m-row" data-note="When an enemy radar looks at you, a line from it to you, like on the game's own map: strong red while it is locked on you (4 s), yellow when it found you (2 s), faint when it only swept over you (1 s)." data-find="lines from enemy radars when one sees you or locks you warnings enemy radar"><span class="t">Lines from enemy radars<small>when one sees you or locks you</small></span><input type="checkbox" class="sw" data-group="display" data-key="warnLines"></label>
+<label class="m-row" data-note="The faint lines come often. Untick to keep only found you and locked on you." data-find="faint lines too a radar only passed over you warnings enemy radar"><span class="t">Faint lines too<small>a radar only passed over you</small></span><input type="checkbox" class="sw" data-group="display" data-key="warnFaint"></label>
+</div></div>
+<div class="m-fold" data-fold="jamming"><div class="m-row"><button type="button" class="m-foldbtn" aria-expanded="false"><span class="t">Jamming</span><span class="n"></span><i></i></button><input type="checkbox" class="sw" data-master="jamming" aria-label="Jamming"></div>
+<div class="m-in">
+<label class="m-row" data-note="The same as the jamming on the game's own map, for the units your side can see." data-find="jammed tag on units that are being jammed warnings jamming"><span class="t">JAMMED tag<small>on units that are being jammed</small></span><input type="checkbox" class="sw" data-group="display" data-key="jamTag"></label>
+<label class="m-row" data-find="line to the jammer warnings jamming"><span class="t">Line to the jammer</span><input type="checkbox" class="sw" data-group="display" data-key="jamLine"></label>
+<label class="m-row" data-find="your jammer is on note on the map warnings jamming"><span class="t">Your jammer is on<small>note on the map</small></span><input type="checkbox" class="sw" data-group="display" data-key="jamMine"></label>
+<label class="m-row" data-find="you are jammed note with the strength warnings jamming"><span class="t">You are jammed<small>note with the strength</small></span><input type="checkbox" class="sw" data-group="display" data-key="jamMe"></label>
+<label class="m-row" data-find="who jams you warnings jamming"><span class="t">Who jams you</span><input type="checkbox" class="sw" data-group="display" data-key="jamName"></label>
+<label class="m-row" data-find="radar destroyed tag on units that lost their radar warnings jamming"><span class="t">RADAR DESTROYED tag<small>on units that lost their radar</small></span><input type="checkbox" class="sw" data-group="display" data-key="jamRadar"></label>
+</div></div>
+</div>
+</section>
+<section data-tab="look" aria-label="Style">
+<div id="styleMain">
+<div class="m-cap">Text</div>
+<div class="m-box">
+<div class="m-row wide" data-find="text size style"><span class="t">Text size</span><select id="textScaleSelect" hidden><option value="0.85">Small</option><option value="1">Normal</option><option value="1.25">Large</option><option value="1.5">X-Large</option></select><div class="seg" role="group" aria-label="Text size" data-for="textScaleSelect"><button type="button" data-v="0.85">Small</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.25">Large</button><button type="button" data-v="1.5">X-Large</button></div></div>
+<label class="m-row" data-find="dark outline on text easier to read on the map style"><span class="t">Dark outline on text<small>easier to read on the map</small></span><input type="checkbox" class="sw" data-group="display" data-key="textOutline"></label>
+<label class="m-row" data-find="red text easier on the eyes at night style"><span class="t">Red text<small>easier on the eyes at night</small></span><input type="checkbox" class="sw" data-group="display" data-key="darkMode"></label>
+</div>
+<div class="m-cap">Colors</div>
+<div class="m-box">
+<div class="tiles">
+<button type="button" class="tile color-row" data-color-key="friend" data-find="you and other players color style"><i class="color-swatch"></i><span class="color-label">You and other players</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="npc" data-find="friendly ai and buildings color style"><i class="color-swatch"></i><span class="color-label">Friendly AI and buildings</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="enemy" data-find="enemy color style"><i class="color-swatch"></i><span class="color-label">Enemy</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="myMissile" data-find="your missile color style"><i class="color-swatch"></i><span class="color-label">Your missile</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="teammateMissile" data-find="teammate missile color style"><i class="color-swatch"></i><span class="color-label">Teammate missile</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="lock" data-find="missile lock color style"><i class="color-swatch"></i><span class="color-label">Missile lock</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="mark" data-find="marked target color style"><i class="color-swatch"></i><span class="color-label">Marked target</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="runwayGuide" data-find="runway lines color style"><i class="color-swatch"></i><span class="color-label">Runway lines</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="weaponRange" data-find="weapon range color style"><i class="color-swatch"></i><span class="color-label">Weapon range</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="weaponRangeArmed" data-find="weapon range, target marked color style"><i class="color-swatch"></i><span class="color-label">Weapon range, target marked</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="myRadar" data-find="your radar and contacts color style"><i class="color-swatch"></i><span class="color-label">Your radar and contacts</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="warnLock" data-find="enemy radar locked you color style"><i class="color-swatch"></i><span class="color-label">Enemy radar locked you</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="warnFound" data-find="enemy radar found you color style"><i class="color-swatch"></i><span class="color-label">Enemy radar found you</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="warnSwept" data-find="enemy radar passed over you color style"><i class="color-swatch"></i><span class="color-label">Enemy radar passed over you</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="water" data-find="water color style"><i class="color-swatch"></i><span class="color-label">Water</span><em>changed</em></button>
+<button type="button" class="tile color-row" data-color-key="hudText" data-find="text on the map color style"><i class="color-swatch"></i><span class="color-label">Text on the map</span><em>changed</em></button>
+</div>
+</div>
+</div>
+<div id="colorPicker" class="no-find" hidden>
+<div class="m-sub"><button type="button" class="act" id="cpClose">&#8249; Colors</button><b id="cpTitle">Color</b></div>
+<div class="cp-body">
+<svg id="cpHoney" role="group" aria-label="Colors"></svg>
+<div class="cp-right">
+<div class="cp-two"><span><i id="cpStandard"></i>standard</span><span><i id="cpPreview"></i>yours</span></div>
+<label>HEX<input type="text" id="cpHex" maxlength="7" spellcheck="false"></label>
+<div class="cp-rgb"><label>R<input type="number" min="0" max="255" id="cpR"></label><label>G<input type="number" min="0" max="255" id="cpG"></label><label>B<input type="number" min="0" max="255" id="cpB"></label></div>
+<button type="button" class="act" id="cpReset">Back to standard</button>
+</div></div>
+<div id="cpGrays" aria-label="Grays"></div>
+<div class="note">The map shows your color right away.</div>
+</div>
+</section>
+<section data-tab="keys" aria-label="Keys">
+<div class="m-cap">Keyboard, joystick, HOTAS, gamepad</div>
+<div class="m-box">
+<div id="controlsList"></div>
+<label class="m-row" data-note="Untick this on a device that should keep its own view, for example a phone that always shows Combat." data-find="this device follows the keys off: it keeps its own view keys"><span class="t">This device follows the keys<small>off: it keeps its own view</small></span><input type="checkbox" class="sw" data-group="display" data-key="followKeys"></label>
+</div>
+<div class="note" id="controlsNote">Press Set, click into the game, then press the key or button you want, within 15 seconds. Esc cancels. Pick one the game does not use.</div>
+</section>
+<section data-tab="page" aria-label="Device">
+<div id="deviceMain">
+<div class="m-cap">This device</div>
+<div class="m-box">
+<div class="m-row" data-find="fullscreen device"><span class="t">Fullscreen</span><button type="button" class="act" id="fullscreenBtn" hidden>Open</button></div>
+<div class="m-row" data-find="rotate the page phone and tablet, tap again for the other way device"><span class="t">Rotate the page<small>phone and tablet, tap again for the other way</small></span><button type="button" class="act" id="rotateBtn" hidden>Turn</button></div>
+<div class="m-row" data-find="open on a phone or tablet link and qr code device"><span class="t">Open on a phone or tablet<small>link and QR code</small></span><button type="button" class="act" id="devicesBtn" hidden>Devices</button></div>
+<label class="m-row" data-find="when this page opens device"><span class="t">When this page opens</span><select id="startModeSelect"><option value="ask">Ask me</option><option value="here">Show the map here</option><option value="device">Show the phone link</option></select></label>
+</div>
+<div class="m-cap">Performance and this tab</div>
+<div class="m-box">
+<label class="m-row" data-find="refresh rate when idle device"><span class="t">Refresh rate when idle</span><select id="fpsSelect"><option value="5">5 fps (lightest)</option><option value="8">8 fps</option><option value="12">12 fps</option><option value="20">20 fps</option><option value="30">30 fps (smoothest)</option></select></label>
+<label class="m-row" data-find="sharp text and lines uses more cpu on this device device"><span class="t">Sharp text and lines<small>uses more CPU on this device</small></span><input type="checkbox" class="sw" data-group="display" data-key="sharpCanvas"></label>
+<label class="m-row" data-find="pause while the tab is hidden saves fps in the game device"><span class="t">Pause while the tab is hidden<small>saves FPS in the game</small></span><input type="checkbox" class="sw" data-group="display" data-key="sleepWhenHidden"></label>
+<label class="m-row" data-note="Browsers only allow this on a secure page, which for a phone means the HTTPS link (Device, secure link)." data-find="keep the screen on only with the secure link device"><span class="t">Keep the screen on<small>only with the secure link</small></span><input type="checkbox" class="sw" data-group="display" data-key="keepScreenOn"></label>
+<label class="m-row" data-find="close this tab with the game device"><span class="t">Close this tab with the game</span><input type="checkbox" class="sw" data-group="display" data-key="closeOnGameExit"></label>
+</div>
+</div>
+<div id="devicesPanel" class="no-find" hidden>
+<div class="m-sub"><button type="button" class="act" id="devicesBack">&#8249; Device</button><b>Phone or tablet</b></div>
+<div class="m-box">
+<label class="m-row"><span class="t">Let other devices open the map<small id="lanStatus">Off. Turn it on to open the map on a phone or tablet on your home network.</small></span><input type="checkbox" class="sw" id="lanToggle"></label>
+</div>
+<div class="note lan-error" id="lanError" hidden></div>
+<div id="lanOn" hidden>
+<div class="m-cap">Scan or open the link</div>
+<div class="m-box">
+<label class="m-row" data-note="Lets the phone keep its screen on while the map is open. The phone's browser warns that it cannot check the certificate, because the plugin makes it itself. The link is still encrypted. Only tap through on a link you got from your own PC. You will probably see the warning again later."><span class="t">Secure link (HTTPS) <span class="exp-tag">EXPERIMENTAL</span><small>lets the phone keep its screen on</small></span><input type="checkbox" class="sw" id="httpsToggle"></label>
+</div>
+<div class="note lan-error" id="httpsError" hidden></div>
+<div class="note" id="httpsStartNote" hidden>Starting HTTPS. The certificate is made the first time, this can take a few seconds.</div>
+<div class="note" id="httpsFingerprintBox" hidden>Certificate SHA-256, for a desktop browser that shows certificate details:<br><span id="httpsFingerprint"></span></div>
+<div class="note" id="httpsOnlyNote" hidden>HttpsOnly is on in the config: other devices can only use the secure link, the plain link refuses them.</div>
+<div class="note">Anyone who has the link can see your map, so show the code only while you need it.</div>
+<div class="lan-buttons"><button type="button" id="lanReveal" class="act">Show QR code and link</button></div>
+<div id="lanSecret" hidden>
+<canvas id="lanQr" title="Scan with the phone camera"></canvas>
+<div class="lan-row"><input id="lanUrl" type="text" readonly><button type="button" id="lanCopy" class="act">copy</button></div>
+<div class="note">It hides itself again after 2 minutes.</div>
+</div>
+<div class="lan-buttons"><button type="button" id="lanNewLink" class="act" title="Makes a new secret link and cuts off every device that has the old one">New link</button><button type="button" id="lanShowScreen" class="act" title="A full screen with the code, for a device that is not in front of you">QR screen</button></div>
+</div>
+</div>
+</section>
+<section data-tab="stats" aria-label="Stats">
+<div id="statsPanel" class="no-find"></div>
+<div class="m-cap">Opens by itself</div>
+<div class="m-box">
+<label class="m-row" data-find="after a round stats"><span class="t">After a round</span><input type="checkbox" class="sw" data-group="display" data-key="statsAfterRound"></label>
+<label class="m-row" data-find="with the scoreboard esc in the game stats"><span class="t">With the scoreboard<small>Esc in the game</small></span><input type="checkbox" class="sw" data-group="display" data-key="statsWithBoard"></label>
+</div>
+</section>
+<section data-tab="help" aria-label="Help">
+<div class="m-cap">Symbols</div>
+<div class="m-box no-find">
+<div class="only-game-icons m-note" style="padding:8px 12px 0">The map shows the game's own icons now (Map, Unit icons). These are NOTacMap's.</div>
+<div class="legend-rows">
+<div class="row"><svg viewBox="0 0 16 16"><polygon points="8,2 13,12 8,9 3,12" fill="currentColor" stroke="none"/></svg>Plane</div>
   <div class="row"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5"/><line x1="8" y1="1" x2="8" y2="15"/><line x1="1" y1="8" x2="15" y2="8"/></svg>Helicopter</div>
   <div class="row"><svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" fill="currentColor" stroke="none"/></svg>Tank</div>
   <div class="row"><svg viewBox="0 0 16 16"><polygon points="8,3 13,8 8,13 3,8" fill="currentColor" stroke="none"/></svg>APC</div>
@@ -409,332 +653,15 @@
   <div class="row"><svg viewBox="0 0 16 16"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>Pilot (ejected, hidden by default)</div>
 </div>
 </div>
-<div id="gridRef"></div>
-<div id="combatBar" hidden>
-  <span class="txt"><span class="head"><span class="full">combat view</span><span class="short">combat</span></span><span class="detail"><span class="sep1"> &middot; </span><span id="combatWhat"></span></span> &middot; <span id="combatHidden"></span></span>
-  <button type="button" id="combatShowAll" title="Back to the All preset. Your own boxes stay under My choice."><span class="full">show all</span><span class="short">all</span></button>
+<div class="m-cap">More</div>
+<div class="m-box">
+<div class="m-row" data-find="how this works quick start, reading the map, phone help"><span class="t">How this works<small>quick start, reading the map, phone</small></span><button type="button" class="act" id="helpBtn">Read</button></div>
+<div class="m-row" data-find="feedback or a bug github"><span class="t">Feedback or a bug<small>opens GitHub</small></span><a class="act" href="https://github.com/Big-LouDE/NOTacMap/issues" target="_blank" rel="noopener noreferrer">Open</a></div>
 </div>
-<div id="themeWarning">Live theme not loaded yet - showing fallback palette. It will switch over by itself once you're in a mission.</div>
-<div id="controls">
-  <button id="recenterBtn">&#8982; recenter on me</button>
-  <button id="mapUpBtn" title="Turns the map so that north is up, or so that your heading is up">&#8982; north up</button>
-  <button id="displayBtn">&#9881; display</button>
-  <button id="filterBtn">&#9776; filter</button>
-  <button id="statsBtn" title="Kills, deaths and what you found: this life, this round, all time">&#9733; stats</button>
-  <button id="menuBtn" hidden title="Fullscreen, rotate and devices">&#8943; menu</button>
-  <div id="menuRow" hidden>
-    <button id="fullscreenBtn" hidden>&#9974; fullscreen</button>
-    <button id="rotateBtn" hidden title="Turns the page sideways, for a phone that stays locked upright. Tap again to turn it the other way, and once more to switch it off">&#8635; rotate</button>
-    <button id="devicesBtn" hidden>&#9742; devices</button>
-  </div>
-  <div id="statsPanel" class="panel"></div>
-  <div id="filterPanel" class="panel">
-    <div class="group">
-      <h4>Presets</h4>
-      <div class="preset-row">
-        <button type="button" class="mini-btn" data-preset="all">All</button>
-        <button type="button" class="mini-btn" data-preset="combatAll" title="Shows what all the weapons you carry can hit">Combat, all my weapons</button>
-        <button type="button" class="mini-btn" data-preset="combatSelected" title="Shows what the weapon you have selected can hit">Combat, selected weapon</button>
-        <button type="button" class="mini-btn" data-preset="minimal">Minimal</button>
-        <button type="button" class="mini-btn" data-preset="custom" title="Back to the boxes as you set them yourself">My choice</button>
-      </div>
-      <div class="note" id="presetNote"></div>
-    </div>
-    <details class="group fold" data-fold="unitTypes" open>
-      <summary>Unit types</summary>
-      <label><input type="checkbox" data-group="unitTypes" data-key="plane" checked>Plane</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="helicopter" checked>Helicopter</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="tank" checked>Tank</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="apc" checked>APC</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="radar" checked>Radar</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="aa" checked>AA / SAM</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="ship" checked>Ship</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="vehicle" checked>Vehicle (other)</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="building" checked>Building</label>
-      <label><input type="checkbox" data-group="unitTypes" data-key="pilot">Pilot (ejected)</label>
-      <label data-note="Units that belong to neither side, like neutral buildings. Friendly and enemy units are not affected. Missiles and airbases are always shown."><input type="checkbox" data-group="unitTypes" data-key="neutral" checked>Neutral units</label>
-    </details>
-    <details class="group fold" data-fold="mySide" open>
-      <summary>My side (AI)</summary>
-      <label data-note="Only units on your own side. Presets and Combat leave these boxes as you set them."><input type="checkbox" data-group="mySide" data-key="ground" checked>Friendly vehicles</label>
-      <label><input type="checkbox" data-group="mySide" data-key="building" checked>Friendly buildings</label>
-      <label><input type="checkbox" data-group="mySide" data-key="ship" checked>Friendly ships</label>
-      <label data-note="Human pilots on your side are always shown."><input type="checkbox" data-group="mySide" data-key="aircraft" checked>Friendly AI aircraft</label>
-    </details>
-    <details class="group fold" data-fold="weapons" open>
-      <summary>Weapons</summary>
-      <label><input type="checkbox" data-group="weapons" data-key="air2air" checked>Air-to-air</label>
-      <label><input type="checkbox" data-group="weapons" data-key="air2ground" checked>Air-to-ground</label>
-      <label><input type="checkbox" data-group="weapons" data-key="unlocked" checked>Unlocked / other</label>
-    </details>
-    <details class="group fold" data-fold="overlays">
-      <summary>Overlays</summary>
-      <label><input type="checkbox" data-group="overlays" data-key="runwayGuides" checked>Runway approach guides</label>
-      <label data-note="What your side has to do in this mission, the same markers as on the game's own map."><input type="checkbox" data-group="overlays" data-key="objectives" checked>Mission objectives</label>
-      <label><input type="checkbox" data-group="overlays" data-key="weaponRange" checked>Weapon range</label>
-      <label><input type="checkbox" data-group="overlays" data-key="grid" checked>Grid</label>
-      <label><input type="checkbox" data-group="overlays" data-key="rangeRings">Distance rings</label>
-      <label><input type="checkbox" data-group="overlays" data-key="scaleBar" checked>Show scale</label>
-    </details>
-    <details class="group fold" data-fold="trails">
-      <summary>Trails</summary>
-      <label><input type="checkbox" data-group="trails" data-key="friendlyAircraft" checked>Friendly aircraft</label>
-      <label><input type="checkbox" data-group="trails" data-key="enemyAircraft" checked>Enemy aircraft</label>
-      <label><input type="checkbox" data-group="trails" data-key="friendlyMissiles" checked>Friendly missiles/bombs</label>
-      <label><input type="checkbox" data-group="trails" data-key="enemyMissiles" checked>Enemy missiles/bombs</label>
-      <label><input type="checkbox" data-group="trails" data-key="other" checked>Ground units and ships</label>
-    </details>
-  </div>
-  <div id="devicesPanel" class="panel">
-    <div class="group">
-      <h4>Other devices</h4>
-      <label><input type="checkbox" id="lanToggle">Let other devices open the map</label>
-      <div class="note" id="lanStatus">Off. Turn it on to open the map on a phone or tablet on your home network.</div>
-      <div class="note lan-error" id="lanError" hidden></div>
-    </div>
-    <div class="group" id="lanOn" hidden>
-      <h4>Scan or open the link</h4>
-      <div class="note">Anyone who has the link can see your map, so show the code only while you need it.</div>
-      <label data-note="Lets the phone keep its screen on while the map is open. The phone's browser warns that it cannot check the certificate, because the plugin makes it itself. The link is still encrypted. Only tap through on a link you got from your own PC. You will probably see the warning again later."><input type="checkbox" id="httpsToggle">Secure link (HTTPS) <span class="exp-tag">EXPERIMENTAL</span></label>
-      <div class="note lan-error" id="httpsError" hidden></div>
-      <div class="note" id="httpsStartNote" hidden>Starting HTTPS. The certificate is made the first time, this can take a few seconds.</div>
-      <div class="note" id="httpsFingerprintBox" hidden>Certificate SHA-256, for a desktop browser that shows certificate details:<br><span id="httpsFingerprint"></span></div>
-      <div class="note" id="httpsOnlyNote" hidden>HttpsOnly is on in the config: other devices can only use the secure link, the plain link refuses them.</div>
-      <button type="button" id="lanReveal" class="mini-btn">Show QR code and link</button>
-      <div id="lanSecret" hidden>
-        <canvas id="lanQr" title="Scan with the phone camera"></canvas>
-        <div class="lan-row">
-          <input id="lanUrl" type="text" readonly>
-          <button type="button" id="lanCopy">copy</button>
-        </div>
-        <div class="note">It hides itself again after 2 minutes.</div>
-      </div>
-      <div class="lan-buttons">
-        <button type="button" id="lanNewLink" class="mini-btn" title="Makes a new secret link and cuts off every device that has the old one">New link</button>
-        <button type="button" id="lanShowScreen" class="mini-btn" title="A full screen with the code, for a device that is not in front of you">QR screen</button>
-      </div>
-    </div>
-    <details class="group fold" data-fold="start">
-      <summary>When this page opens</summary>
-      <select id="startModeSelect">
-        <option value="ask">Ask me</option>
-        <option value="here">Show the map here</option>
-        <option value="device">Show the phone link</option>
-      </select>
-    </details>
-  </div>
-  <div id="displayPanel" class="panel">
-    <div class="group">
-      <label><input type="checkbox" data-group="display" data-key="fairPlay">Fair play</label>
-      <div class="note">Hides what your cockpit does not show you: the speed and ETA in the missile warning, enemy missiles your warning has not picked up yet, who fired at you (ATTACKER), the RADAR DESTROYED tag and the rings of enemy nuclear missiles, in the air and where they went off. Your other switches stay as they are.</div>
-    </div>
-    <details class="group fold" data-fold="view" open>
-      <summary>View</summary>
-      <label data-note="North keeps the map the way it is. Your heading turns the map so that you always fly up the screen. A small compass shows where north is.">Map up
-        <select id="mapUpSelect">
-          <option value="north" selected>North</option>
-          <option value="heading">Your heading</option>
-        </select>
-      </label>
-      <label data-note="Game draws every unit with the icon the game's own map uses, taken from your running game. The legend is hidden then. Buildings keep their own symbol.">Icons
-        <select id="iconStyleSelect">
-          <option value="ours" selected>NOTacMap</option>
-          <option value="game">Game</option>
-        </select>
-      </label>
-      <label data-note="Auto follows the unit setting in the game. Meters: m, km, km/h. Feet: ft, nm, kt.">Units
-        <select id="unitsSelect">
-          <option value="game" selected>Auto</option>
-          <option value="metric">Meters</option>
-          <option value="imperial">Feet</option>
-        </select>
-      </label>
-      <label>Which rings
-        <select id="ringSelect">
-          <option value="all" selected>All four</option>
-          <option value="0">5 km only</option>
-          <option value="1">10 km only</option>
-          <option value="2">20 km only</option>
-          <option value="3">40 km only</option>
-        </select>
-      </label>
-      <label>Text size
-        <select id="textScaleSelect">
-          <option value="0.85">Small</option>
-          <option value="1">Normal</option>
-          <option value="1.25" selected>Large</option>
-          <option value="1.5">X-Large</option>
-        </select>
-      </label>
-      <label><input type="checkbox" data-group="display" data-key="textOutline">Dark outline on text (easier to read on the map)</label>
-      <label><input type="checkbox" data-group="display" data-key="darkMode">Red HUD (night vision)</label>
-    </details>
-    <details class="group fold" data-fold="keys">
-      <summary>Keys</summary>
-      <div id="controlsList"></div>
-      <div class="note" id="controlsNote">A key, or a button on your joystick, HOTAS or gamepad, for each. Press Set, click into the game window (the game only reads keys and buttons while it is in front), then press the key or button you want, within 15 seconds. Esc cancels. Pick one the game doesn't use.</div>
-      <label data-note="Untick this on a device that should keep its own view, for example a phone that always shows Combat."><input type="checkbox" data-group="display" data-key="followKeys" checked>Follow the keys</label>
-    </details>
-    <details class="group fold" data-fold="radar">
-      <summary>Your radar</summary>
-      <label data-note="The radar's range number from the game, as a thin outline: a cone where your radar looks, or a circle for an all-round radar. A small fighter is only seen well inside it, a big ship or bomber near the edge. Gone while your radar is off."><input type="checkbox" data-group="display" data-key="radarCone" checked>Radar cone</label>
-      <label data-note="Off: the whole cone lights up once each time your radar scans, which is what the game tells. On: a line crosses the cone instead. It looks like a radar scope, but the radar does not really scan from one side to the other."><input type="checkbox" data-group="display" data-key="radarSweep">Sweep instead of a flash</label>
-      <label data-note="An aircraft your radar just found gets a line from you and DETECTED for its first 3 scans, weaker each time. One that is off the screen gets its tag at the edge, with name and distance."><input type="checkbox" data-group="display" data-key="findLines" checked>Lines to new finds</label>
-      <label data-note="Corner brackets on what your own radar and eyes see right now. Close ones are grouped with a count. Hidden when you zoom far out."><input type="checkbox" data-group="display" data-key="findBrackets" checked>Brackets on your finds</label>
-      <label data-note="When an enemy radar looks at you, a line from it to you, like on the game's own map: strong red while it is locked on you (4 s), yellow when it found you (2 s), faint when it only swept over you (1 s)."><input type="checkbox" data-group="display" data-key="warnLines" checked>Radar warning lines</label>
-      <label data-note="The faint lines come often. Untick to keep only found you and locked on you."><input type="checkbox" data-group="display" data-key="warnFaint" checked>Faint lines (swept over you)</label>
-    </details>
-    <details class="group fold" data-fold="warnings">
-      <summary>Missile warning</summary>
-      <label data-note="Beyond the warning tone and the arrows, this is extra information from the map."><input type="checkbox" data-group="display" data-key="showMissileEta" checked>Warning shows speed and ETA</label>
-      <label data-note="The aircraft that fired a missile at you gets a red ring and the tag ATTACKER, when it is on your map."><input type="checkbox" data-group="display" data-key="threatFocus" checked>Mark who fired at you (ATTACKER)</label>
-      <label data-note="One soft glow at the screen edge when a missile starts coming at you (red) or when the jamming on you starts (yellow). It fades by itself and never repeats."><input type="checkbox" data-group="display" data-key="pulse">Pulse at the screen edge</label>
-    </details>
-    <details class="group fold" data-fold="range">
-      <summary>Marked target in range</summary>
-      <label><input type="checkbox" data-group="display" data-key="cueFill" checked>Tint the cone</label>
-      <label><input type="checkbox" data-group="display" data-key="cueBrackets" checked>Close in on the target</label>
-      <label><input type="checkbox" data-group="display" data-key="cueNumber" checked>Light up the range number</label>
-      <label><input type="checkbox" data-group="display" data-key="cueFade" checked>Fade once when it enters</label>
-      <label><input type="checkbox" data-group="display" data-key="cueSteer" checked>Turn arrows</label>
-      <label><input type="checkbox" data-group="display" data-key="cueClosing" checked>Distance still to go</label>
-      <label><input type="checkbox" data-group="display" data-key="cueCount" checked>Count of targets in range</label>
-    </details>
-    <details class="group fold" data-fold="jamming">
-      <summary>Jamming</summary>
-      <label data-note="The same as the jamming on the game's own map, for the units your side can see."><input type="checkbox" data-group="display" data-key="jamTag" checked>JAMMED tag on a unit</label>
-      <label><input type="checkbox" data-group="display" data-key="jamLine" checked>Line to the jammer</label>
-      <label><input type="checkbox" data-group="display" data-key="jamMine" checked>Your jammer is on</label>
-      <label><input type="checkbox" data-group="display" data-key="jamMe" checked>You are jammed</label>
-      <label><input type="checkbox" data-group="display" data-key="jamName" checked>Who jams you</label>
-      <label><input type="checkbox" data-group="display" data-key="jamRadar" checked>RADAR DESTROYED tag on a unit</label>
-    </details>
-    <details class="group fold" data-fold="marks">
-      <summary>Marks and info</summary>
-      <label data-note="Name, type, side, and distance and bearing from you. Speed, altitude and heading for aircraft of your own side, and for enemy aircraft while your side has fresh info on them, like the game's own map tooltip."><input type="checkbox" data-group="display" data-key="infoCard" checked>Info card when you tap or hover a unit</label>
-      <label data-note="Press on a unit and drag: a line from it to the pointer shows bearing and range. Over an aircraft it also shows its altitude and aspect (hot, flank, beam, drag), like a BRAA call. If your side hasn't seen that aircraft for a while, you get the altitude it was last seen at, marked (old), and no aspect. It stays only while you hold, and fades out after you let go."><input type="checkbox" data-group="display" data-key="measureTool" checked>Measuring tool (press on a unit and drag)</label>
-      <label data-note="How long the measuring line stays after you let go. With Stay, it stays until you tap or click empty map, press Esc, or start a new one. A line that stays keeps measuring: an end on a unit follows that unit, an end on empty map stays on that spot.">After you let go
-        <select id="measureHoldSelect">
-          <option value="1">1 s</option>
-          <option value="1.5">1.5 s</option>
-          <option value="2" selected>2 s</option>
-          <option value="2.5">2.5 s</option>
-          <option value="3">3 s</option>
-          <option value="4">4 s</option>
-          <option value="5">5 s</option>
-          <option value="stay">Stay until you tap again</option>
-        </select>
-      </label>
-      <label data-note="Where you crashed, were shot down or ejected stays on the map as LAST POSITION until you have a new one, and for 10 seconds after. Leaving an aircraft after a landing leaves no mark."><input type="checkbox" data-group="display" data-key="lastPosition" checked>Mark where you lost your aircraft</label>
-      <label data-note="A ring with the real blast radius (from the game's own numbers) around the marked target while you have a nuclear weapon selected, around a nuclear missile that is on its way, and where one went off, for a minute."><input type="checkbox" data-group="display" data-key="nukeRadius" checked>Nuclear blast radius</label>
-      <label data-note="While an unguided bomb is selected: where it would land if you let it go now, worked out the way the cockpit's own bombing display does it, with the time the bomb needs to fall. The bomb's blast ring is drawn around that point (the real blast radius of a nuclear bomb, how far the blast and fragments reach for an ordinary one)."><input type="checkbox" data-group="display" data-key="bombImpact" checked>Bomb impact point</label>
-    </details>
-    <details class="group fold" data-fold="page">
-      <summary>Page and names</summary>
-      <label><input type="checkbox" data-group="display" data-key="showPilotNames">Show pilot names</label>
-      <label><input type="checkbox" data-group="display" data-key="realNames">Use real names instead of callsigns</label>
-      <label><input type="checkbox" data-group="display" data-key="closeOnGameExit" checked>Close this tab when the game closes</label>
-      <label><input type="checkbox" data-group="display" data-key="sleepWhenHidden" checked>Pause the feed while this tab is hidden (saves FPS)</label>
-      <label data-note="Browsers only allow this on a secure page, which for a phone means the HTTPS link (DEVICES, secure link)."><input type="checkbox" data-group="display" data-key="keepScreenOn" checked>Keep the screen on (HTTPS link only)</label>
-      <label>Redraws per second when idle
-        <select id="fpsSelect">
-          <option value="5">5 fps (lightest)</option>
-          <option value="8" selected>8 fps</option>
-          <option value="12">12 fps</option>
-          <option value="20">20 fps</option>
-          <option value="30">30 fps (smoothest)</option>
-        </select>
-      </label>
-      <label><input type="checkbox" data-group="display" data-key="sharpCanvas">Sharp text and lines (uses more CPU on this device)</label>
-    </details>
-    <details class="group fold" data-fold="colors">
-      <summary>Colors</summary>
-      <div class="color-row" data-color-key="friend">
-        <span class="color-label">Your team (human pilots)</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="npc">
-        <span class="color-label">AI / structures</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="enemy">
-        <span class="color-label">Enemy</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="myMissile">
-        <span class="color-label">Your missile</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="teammateMissile">
-        <span class="color-label">Teammate missile</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="lock">
-        <span class="color-label">Lock indicator</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="mark">
-        <span class="color-label">Marked target</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="runwayGuide">
-        <span class="color-label">Runway guide</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="weaponRange">
-        <span class="color-label">Weapon range (static)</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="weaponRangeArmed">
-        <span class="color-label">Weapon range (armed)</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="myRadar">
-        <span class="color-label">Your radar and finds</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="warnLock">
-        <span class="color-label">Radar warning: locked on you</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default (the game's color)">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="warnFound">
-        <span class="color-label">Radar warning: found you</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default (the game's color)">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="warnSwept">
-        <span class="color-label">Radar warning: swept over you</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default (the game's color)">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="water">
-        <span class="color-label">Water</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default">&#8634;</button>
-      </div>
-      <div class="color-row" data-color-key="hudText">
-        <span class="color-label">HUD text</span>
-        <button type="button" class="color-swatch" title="Pick a color"></button>
-        <button type="button" class="color-reset" title="Reset to default (follow the game theme)">&#8634;</button>
-      </div>
-    </details>
-    <div class="group feedback-link">
-      <a href="https://github.com/Big-LouDE/NOTacMap/issues" target="_blank" rel="noopener noreferrer">Send feedback or report a bug</a>
-    </div>
-  </div>
+</section>
+</div></div>
 </div>
+<div id="statsCard" role="dialog" aria-label="Stats" hidden><div class="card-head" id="statsCardHead"><b></b><button type="button" class="m-x" id="statsCardClose" aria-label="Close">&#10005;</button></div><div id="statsCardBody"></div></div>
 <div id="startScreen" hidden>
   <div class="start-card">
     <div id="startChoose">
@@ -752,10 +679,10 @@
         <button type="button" id="startHere"><b>On this PC</b><span>Show the map in this browser tab.</span></button>
         <button type="button" id="startDevice"><b>On another device</b><span>Phone, tablet or another computer on the same wifi. You get a QR code and a link.</span></button>
       </div>
-      <div class="start-note" id="startLanNote" hidden>Access from other devices is switched on. Turn it off under DEVICES.</div>
+      <div class="start-note" id="startLanNote" hidden>Access from other devices is switched on. Turn it off under MENU, Device.</div>
       <div class="start-error" id="startError" hidden></div>
       <label class="start-remember"><input type="checkbox" id="startRemember" checked>Remember my choice</label>
-      <div class="start-note">You can change this later under DEVICES.</div>
+      <div class="start-note">You can change this later under MENU, Device.</div>
     </div>
     <div id="startDeviceView" hidden>
       <h2>Open the map on your other device</h2>
@@ -798,15 +725,19 @@
     <p>Pink lines and rings: missile locks. Amber reticle: your marked target.</p>
     <p>A red ring with ATTACKER marks who fired at you. Amber rings show the blast of nuclear weapons and bombs.</p>
     <p>The circle or cone around you is the range of the weapon you have selected.</p>
-    <p>LEGEND (top left) lists every symbol.</p>
+    <p>The ? at the top of the menu lists every symbol.</p>
     <p>Measure: press on a unit and drag. The line shows bearing and range to the pointer, and over an aircraft its altitude and aspect (BRAA). It fades out after you let go.</p>
+    <h3>Map look</h3>
+    <p>The button at the bottom right goes through three looks. Normal: the picture from the game. Night: dark, colored by height, with height lines. Low flying: brown is higher than you, olive is less than 150 m below you.</p>
+    <p>The first time on a map the mod measures the ground, which takes a few seconds. It measures one point every 80 to 160 m, so a single tower or a thin peak can be missing. Keep looking out of the window.</p>
     <h3>Settings</h3>
-    <p>FILTER: unit types, weapon kinds, overlays, trails and presets. Combat shows only what your weapons can hit. While it hides something, the FILTER button is amber and a bar at the bottom says how many units are hidden, with a button back to All. Combat is off again each time the map opens. You can also switch between Combat and All, and zoom, with keys you set in the game's BepInEx config (section Keys), or with a joystick, HOTAS or gamepad button (F1 > NOTacMap > Keys). DISPLAY > Your radar shows your radar's cone with a flash on each scan, lines and DETECTED on new finds, and the game's radar warning lines.</p>
-    <p>DISPLAY: what the map shows, the look, names and colors. Hold the mouse over a switch, or touch and hold it, for a note.</p>
-    <p>Fair play, at the top of DISPLAY, hides what your cockpit does not show you.</p>
-    <p>Range rings and a scale bar help to judge distances. Both are in FILTER.</p>
+    <p>MENU (top right) has everything. Search finds a switch by name. Hold the mouse over a switch, or touch and hold it, and many tell you more.</p>
+    <p>Combat (Units) shows only what your weapons can hit. While it hides something, MENU is amber and a bar at the bottom says how many units are hidden, with a button back to All. Combat is off again each time the map opens.</p>
+    <p>Fair play (Units) hides what your cockpit does not show you.</p>
+    <p>Keys: a key or a button on your HOTAS for Combat, zoom, the map look, center and north up.</p>
+    <p>Stats open by themselves after a round, and short with the scoreboard (Esc). You can switch that off in Stats.</p>
     <h3>Phone or tablet</h3>
-    <p>MENU (top right), then DEVICES. Off by default, home network only. The QR code stays hidden until you show it. The secure link (experimental) lets the phone keep its screen on.</p>
+    <p>MENU, Device, Open on a phone or tablet. Off by default, home network only. The QR code stays hidden until you show it. The secure link (experimental) lets the phone keep its screen on.</p>
     <h3>Something wrong?</h3>
     <p>Is the game running? Does something else use port 8123? (You can change the port in the config.)</p>
     <p>Feedback and bugs: <a href="https://github.com/Big-LouDE/NOTacMap/issues" target="_blank" rel="noopener noreferrer">github.com/Big-LouDE/NOTacMap/issues</a></p>
@@ -821,38 +752,11 @@
   <div class="start-card">
     <h2>This opens the map to your network</h2>
     <p class="lan-consent-text">Right now the map can only be opened on this PC. If you go on, the game also answers other devices on your home network. They need the secret link, but anyone who has it can see where you and everyone else are, so keep it private.</p>
-    <p class="lan-consent-text">The connection is plain HTTP: use it at home, not on public wifi. If Windows asks about the firewall, choose private networks only. You can switch it off again under DEVICES.</p>
+    <p class="lan-consent-text">The connection is plain HTTP: use it at home, not on public wifi. If Windows asks about the firewall, choose private networks only. You can switch it off again under MENU, Device.</p>
     <div class="start-error" id="lanConsentError" hidden></div>
     <div class="start-actions">
       <button type="button" id="lanConsentYes">I understand, turn it on</button>
       <button type="button" id="lanConsentNo">Keep it on this PC only</button>
-    </div>
-  </div>
-</div>
-<div id="cpBackdrop" hidden>
-  <div id="colorPicker" role="dialog" aria-label="Pick a color">
-    <div class="cp-head"><span id="cpTitle">Color</span><button type="button" id="cpClose" title="Close">&#10005;</button></div>
-    <div class="cp-body">
-      <div class="cp-left">
-        <svg id="cpHoney" role="group" aria-label="Colors"></svg>
-        <div id="cpGrays" aria-label="Grays"></div>
-      </div>
-      <div class="cp-right">
-        <div class="cp-rgb">
-          <span class="cp-tag">RGB</span>
-          <input type="number" min="0" max="255" id="cpR" aria-label="Red">
-          <input type="number" min="0" max="255" id="cpG" aria-label="Green">
-          <input type="number" min="0" max="255" id="cpB" aria-label="Blue">
-        </div>
-        <div class="cp-rgb">
-          <span class="cp-tag">HEX</span>
-          <input type="text" id="cpHex" maxlength="7" spellcheck="false" aria-label="Hex color">
-        </div>
-        <div class="cp-rgb">
-          <span class="cp-preview" id="cpPreview" title="Current color"></span>
-          <button type="button" id="cpReset" title="Back to the default">reset</button>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -908,6 +812,8 @@ function applyRotationClasses() {
   root.classList.toggle('rot90', on && rotation === 90);
   root.classList.toggle('rot270', on && rotation === 270);
   root.classList.toggle('eff-short', on && eff.h <= 520);
+  root.classList.toggle('short', eff.h <= 520);
+  root.classList.toggle('narrow', eff.w <= 700 && eff.h > 520);
   if (on) {
     root.style.setProperty('--vw', eff.w + 'px');
     root.style.setProperty('--vh', eff.h + 'px');
@@ -923,12 +829,6 @@ function pagePoint(e) {
   return rotation === 90
     ? { x: e.clientY, y: window.innerWidth - e.clientX }
     : { x: window.innerHeight - e.clientY, y: e.clientX };
-}
-// The top of an element in the page's own coordinates.
-function pageTop(el) {
-  const r = el.getBoundingClientRect();
-  if (!rotationActive()) return r.top;
-  return rotation === 90 ? window.innerWidth - r.right : r.left;
 }
 let viewWidth = window.innerWidth, viewHeight = window.innerHeight;
 function resize() {
@@ -994,7 +894,7 @@ canvas.addEventListener('wheel', e => {
   }
 });
 
-// Keep the screen on (DISPLAY > Page). Browsers only allow it on a secure page, which for a phone means the HTTPS link (DEVICES >
+// Keep the screen on (MENU > Device). Browsers only allow it on a secure page, which for a phone means the HTTPS link (Device >
 // Secure link). It is held while the page is visible and given back when it is hidden. Only on another device: the PC's screen
 // is not this page's business.
 let wakeLock = null;
@@ -1036,7 +936,7 @@ function pickUnitAt(pt) {
   return best ? best.id : null;
 }
 
-// Track-up (DISPLAY > Map up): the map turns around the point at the center of the screen so that your heading points up. viewHeadingDeg
+// Track-up (MENU > Map): the map turns around the point at the center of the screen so that your heading points up. viewHeadingDeg
 // is 0 for north up. Positions go through toScreen (which turns them), and every symbol that has a heading turns by its heading minus
 // viewHeadingDeg, so an aircraft flying the same way as you always points up. Text is never turned.
 let viewHeadingDeg = 0;
@@ -1210,12 +1110,11 @@ canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.style.cursor = 'grab';
 
-document.getElementById('recenterBtn').addEventListener('click', () => {
-  viewCenter = null;
-});
+function recenter() { viewCenter = null; }
+document.getElementById('recenterBtn').addEventListener('click', recenter);
 
 // Real names/callsigns and dark mode are settings (display.realNames,
-// display.darkMode) in the DISPLAY panel, saved like everything else. There
+// display.darkMode) in the menu, saved like everything else. There
 // are no URL options.
 function applyDarkMode() {
 	if (settings.display.darkMode) {
@@ -1230,7 +1129,7 @@ function applyDarkMode() {
 // --- Persistent filter settings ---
 // Saved server-side (settings.json next to the plugin, via GET/POST
 // /settings) rather than in the URL or browser storage, so the on-screen
-// FILTER panel's checkboxes survive a game restart without you having to
+// menu's switches survive a game restart without you having to
 // remember or re-type a URL. The server treats this as an opaque blob -
 // the schema lives entirely here.
 const DEFAULT_SETTINGS = {
@@ -1238,8 +1137,10 @@ const DEFAULT_SETTINGS = {
   // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
   mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
-  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, legendOpen: null, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
+  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
   overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
+  // How the switches of a whole list were before it was switched off (trails, radar, range, enemyRadar, jamming).
+  groups: {},
   // Which preset is on ('custom' = the boxes as you set them), and the boxes as they were before a preset was switched on.
   preset: { mode: 'custom', mine: null, lastCombat: 'combatAll' },
   trails: { friendlyAircraft: true, enemyAircraft: true, friendlyMissiles: true, enemyMissiles: true, other: true },
@@ -1278,17 +1179,15 @@ function mergeSettings(loaded) {
 }
 
 function syncFilterCheckboxes() {
-  // .panel (not just #filterPanel) so this same generic wiring also covers
-  // checkboxes placed in #displayPanel, like "Show pilot names", one
-  // data-group/data-key pattern for every settings checkbox regardless of
-  // which dropdown it visually lives in.
-  document.querySelectorAll('.panel input[type=checkbox][data-group]').forEach(cb => {
-    cb.checked = settings[cb.dataset.group][cb.dataset.key];
+  document.querySelectorAll('#menu input[type=checkbox][data-group]').forEach(cb => {
+    cb.checked = !!settings[cb.dataset.group][cb.dataset.key];
   });
+  document.getElementById('ringSelect').value = settings.overlays.rangeRings ? String(settings.display.ringKm) : 'off';
+  syncMenu();
 }
 
 // Drives both the canvas text (via setFont(), used everywhere ctx.font is
-// set) and the CSS UI text (status/gridRef/legend/filter panel, via a
+// set) and the CSS UI text (status/gridRef/menu, via a
 // custom property so those elements don't need per-element JS updates).
 function applyTextScale() {
   document.documentElement.style.setProperty('--text-scale', settings.display.textScale);
@@ -1335,6 +1234,7 @@ function syncDisplayControls() {
   try { mapUpLabel(); } catch (e) { /* the button is set up further down the page */ }
   updateRingOptions();
   applyTextScale();
+  syncMenu();
 }
 
 function themeHudGreen() {
@@ -1345,8 +1245,16 @@ function themeHudGreen() {
 // shows whatever --hud-green is right now, not an invalid color.
 const THEME_COLOR_VARS = { hudText: '--hud-green', warnLock: '--target-ping', warnFound: '--detected-ping', warnSwept: '--passive-ping' };
 function updateSwatch(row, c) {
-  const v = THEME_COLOR_VARS[row.dataset.colorKey] || '--hud-green';
-  row.querySelector('.color-swatch').style.background = c.r < 0 ? (getComputedStyle(document.documentElement).getPropertyValue(v).trim() || themeHudGreen()) : rgbStr(c);
+  row.querySelector('.color-swatch').style.background = colorCss(row.dataset.colorKey, c);
+  row.classList.toggle('changed', !isStandardColor(row.dataset.colorKey));
+}
+function colorCss(key, c) {
+  const v = THEME_COLOR_VARS[key] || '--hud-green';
+  return c.r < 0 ? (getComputedStyle(document.documentElement).getPropertyValue(v).trim() || themeHudGreen()) : rgbStr(c);
+}
+function isStandardColor(key) {
+  const c = settings.colors[key], d = DEFAULT_SETTINGS.colors[key];
+  return c.r === d.r && c.g === d.g && c.b === d.b;
 }
 
 function syncColorRow(row) {
@@ -1399,7 +1307,7 @@ function hsvToRgb(h, s, v) {
 
 const colorPicker = (() => {
   const SIZE = 13, SQ3 = Math.sqrt(3), RADIUS = 6;
-  const backdrop = document.getElementById('cpBackdrop');
+  const box = document.getElementById('colorPicker'), main = document.getElementById('styleMain');
   const honey = document.getElementById('cpHoney');
   const grays = document.getElementById('cpGrays');
   const inR = document.getElementById('cpR'), inG = document.getElementById('cpG'), inB = document.getElementById('cpB');
@@ -1460,7 +1368,7 @@ const colorPicker = (() => {
   function currentColor() {
     const c = settings.colors[activeRow.dataset.colorKey];
     if (c.r >= 0) return c;
-    const t = parseRgb(themeHudGreen()) || [63, 219, 94];
+    const t = parseRgb(colorCss(activeRow.dataset.colorKey, c)) || [63, 219, 94];
     return { r: t[0], g: t[1], b: t[2] };
   }
 
@@ -1471,6 +1379,9 @@ const colorPicker = (() => {
       inHex.value = hex(c);
     }
     preview.style.background = rgbStr(c);
+    const key = activeRow.dataset.colorKey;
+    document.getElementById('cpStandard').style.background = colorCss(key, DEFAULT_SETTINGS.colors[key]);
+    document.getElementById('cpReset').disabled = isStandardColor(key);
     swatches.forEach(sw => sw.el.classList.toggle('selected', sw.r === c.r && sw.g === c.g && sw.b === c.b));
   }
 
@@ -1485,11 +1396,18 @@ const colorPicker = (() => {
   function open(row) {
     activeRow = row;
     document.getElementById('cpTitle').textContent = row.querySelector('.color-label').textContent;
-    backdrop.hidden = false;
+    menuSearch.value = '';
+    searchMenu();
+    if (menuTab !== 'look') setMenuTab('look');
+    activeRow = row;
+    main.hidden = true;
+    box.hidden = false;
+    menuBody.scrollTop = 0;
     refresh();
   }
   function close() {
-    backdrop.hidden = true;
+    main.hidden = false;
+    box.hidden = true;
     activeRow = null;
   }
 
@@ -1518,36 +1436,12 @@ const colorPicker = (() => {
     refresh();
   });
   document.getElementById('cpClose').addEventListener('click', close);
-  backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !backdrop.hidden) close(); });
 
-  return { open, close, isOpen: () => !backdrop.hidden };
+  return { open, close, isOpen: () => !box.hidden };
 })();
 
-document.querySelectorAll('.color-row').forEach(row => {
-  row.querySelector('.color-swatch').addEventListener('click', () => colorPicker.open(row));
-  row.querySelector('.color-reset').addEventListener('click', () => resetColor(row));
-});
+document.querySelectorAll('.color-row').forEach(row => row.addEventListener('click', () => colorPicker.open(row)));
 
-// The legend is one tappable block. Open or closed is remembered per device;
-// until it has been tapped it is open on a wide mouse screen and closed on a touch screen.
-const legendEl = document.getElementById('legend');
-function legendIsOpen() {
-  const saved = settings.display.legendOpen;
-  if (saved !== null && saved !== undefined) return !!saved;
-  return effectiveSize().w >= 700 && !matchMedia('(pointer: coarse)').matches;
-}
-function applyLegendState() {
-  legendEl.classList.toggle('open', legendIsOpen());
-}
-legendEl.addEventListener('click', () => {
-  settings.display.legendOpen = !legendIsOpen();
-  applyLegendState();
-  saveSettings();
-});
-window.addEventListener('resize', applyLegendState);
-
-// The help button sits next to the legend tag, so it must not toggle the legend.
 const helpDialog = document.getElementById('helpDialog');
 function closeHelp() {
   helpDialog.hidden = true;
@@ -1581,8 +1475,7 @@ function loadAbout() {
     })
     .catch(() => { document.getElementById('helpVersion').textContent = ''; document.getElementById('helpGameNote').hidden = true; });
 }
-document.getElementById('helpBtn').addEventListener('click', e => {
-  e.stopPropagation();
+document.getElementById('helpBtn').addEventListener('click', () => {
   loadAbout();
   helpDialog.hidden = false;
   document.addEventListener('keydown', onHelpKey);
@@ -1644,7 +1537,6 @@ const settingsReady = fetch('/settings').then(r => r.ok ? r.json() : null).catch
   applyHudTextColor();
   applyDarkMode();
   applyTextOutline();
-  applyLegendState();
   applySharpCanvas();
 });
 
@@ -1941,7 +1833,7 @@ function applyLan(info) {
 
 // The QR code and the link hold the secret, so they are only drawn while someone asks for
 // them: a bright code can be hard on the eyes, and anyone sitting close could scan it.
-// They hide again after two minutes and when the panel closes.
+// They hide again after two minutes and when you leave that page of the menu.
 let secretShowMs = 120000;
 let secretTimer = null;
 let startSecretTimer = null;
@@ -2019,7 +1911,7 @@ function showLanError(message) {
 }
 
 // Turns LAN access on without asking: used when the person already said yes by
-// remembering "On another device". Says why in DISPLAY if it fails.
+// remembering "On another device". Says why in the menu if it fails.
 function enableLanQuietly() {
   showLanError('');
   return setLan(true).then(res => {
@@ -2067,7 +1959,7 @@ document.getElementById('lanReveal').addEventListener('click', () => {
   if (document.getElementById('lanSecret').hidden) showSecret(); else hideSecret();
 });
 
-// New link, in DEVICES and on the "other device" screen. The error shows in both places.
+// New link, in the menu and on the "other device" screen. The error shows in both places.
 function askNewLink() {
   if (!confirm('This makes a new link and cuts off every device that has the old one. Continue?')) return;
   showLanError('');
@@ -2151,7 +2043,7 @@ document.getElementById('startModeSelect').addEventListener('change', e => {
   saveSettings();
 });
 
-document.querySelectorAll('.panel input[type=checkbox][data-group]').forEach(cb => {
+document.querySelectorAll('#menu input[type=checkbox][data-group]').forEach(cb => {
   cb.addEventListener('change', () => {
     settings[cb.dataset.group][cb.dataset.key] = cb.checked;
     noteManualFilterChange(cb.dataset.group);
@@ -2182,7 +2074,9 @@ document.getElementById('fpsSelect').addEventListener('change', e => {
 });
 
 document.getElementById('ringSelect').addEventListener('change', e => {
-  settings.display.ringKm = e.target.value;
+  settings.overlays.rangeRings = e.target.value !== 'off';
+  if (settings.overlays.rangeRings) settings.display.ringKm = e.target.value;
+  noteManualFilterChange('overlays');
   saveSettings();
 });
 
@@ -2204,7 +2098,7 @@ document.getElementById('unitsSelect').addEventListener('change', e => {
 });
 
 // ---- Filter presets
-// All, Minimal and the two Combat views set the FILTER boxes for you. Combat reads your own weapon stations
+// All, Minimal and the two Combat views set the switches for you. Combat reads your own weapon stations
 // (the plugin sends them in "loadout") and shows only what you can hit: "all my weapons" uses everything with ammo,
 // "selected weapon" follows the weapon you have selected. A preset never destroys your own choice: it is kept in
 // settings.preset.mine and "My choice" brings it back. Changing a box by hand switches to "My choice" again.
@@ -2263,7 +2157,13 @@ function combatFromLoadout(loadout, selectedOnly) {
 }
 
 function updatePresetButtons(note) {
-  document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === settings.preset.mode));
+  const combat = settings.preset.mode === 'combatAll' || settings.preset.mode === 'combatSelected';
+  document.querySelectorAll('[data-preset]').forEach(b => {
+    const on = b.dataset.preset === settings.preset.mode || (b.dataset.preset === 'combat' && combat);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  document.getElementById('combatFor').hidden = !combat;
   document.getElementById('presetNote').textContent = note || '';
   document.querySelector('[data-preset="custom"]').disabled = settings.preset.mode === 'custom' && !settings.preset.mine;
 }
@@ -2313,7 +2213,10 @@ function updateCombat(loadout) {
   updatePresetButtons(result ? 'Combat view: ' + result.summary + '.' : (lastLoadout ? 'No weapon with ammo, so nothing is changed.' : 'Waiting for your weapons...'));
 }
 
-document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.preset)));
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.preset !== 'combat') setPreset(b.dataset.preset);
+  else if (document.getElementById('combatFor').hidden) setPreset(settings.preset.lastCombat || 'combatAll');
+}));
 // A Combat view does not come back by itself: when the page opens, the boxes you had before it are back
 // (My choice, or All if there never was one). You switch Combat on again when you want it.
 settingsReady.then(() => {
@@ -2328,7 +2231,7 @@ settingsReady.then(() => {
   updateCombatBar();
 });
 
-// While a Combat view hides units, the FILTER button turns amber and a bar at the bottom says what is hidden.
+// While a Combat view hides units, the MENU button turns amber and a bar at the bottom says what is hidden.
 // The bar comes up in full when the hiding starts (or what is shown changes), and shrinks after a few seconds.
 // Units off screen do not count, only the ones the filter hides. Ejected pilots are hidden in every preset.
 const COMBAT_BAR_FULL_MS = 5000;
@@ -2352,10 +2255,10 @@ function combatHiddenCount() {
 function updateCombatBar() {
   const mode = settings.preset.mode;
   const on = mode === 'combatAll' || mode === 'combatSelected';
-  const btn = document.getElementById('filterBtn');
+  const btn = document.getElementById('menuBtn');
   if (btn.classList.contains('combat') !== on) {
     btn.classList.toggle('combat', on);
-    btn.innerHTML = on ? '&#9776; filter: combat' : '&#9776; filter';
+    btn.innerHTML = on ? '&#9776; menu<small>combat</small>' : '&#9776; menu';
   }
   const hidden = on && combatSummary ? combatHiddenCount() : 0;
   if (!hidden) {
@@ -2377,26 +2280,26 @@ function updateCombatBar() {
 
 document.getElementById('combatShowAll').addEventListener('click', () => setPreset('all'));
 
-// DISPLAY > Keys: shows what each map control is set to, and Set / Clear. Setting happens in the game: the plugin waits for
+// MENU > Keys: shows what each map control is set to, and Set / Clear. Setting happens in the game: the plugin waits for
 // the next key or controller button and saves it. Only the game PC can do this, a phone just shows a note.
 const controlsList = document.getElementById('controlsList');
 let controlsPoll = null;
 function renderControls(st) {
   controlsList.innerHTML = '';
   if (!st || !st.controls) {
-    controlsList.innerHTML = '<div class="note">' + (isRemoteViewer ? 'Set the keys on the game PC. This device follows them.' : 'The keys show up here once the game runs.') + '</div>';
+    controlsList.innerHTML = '<div class="m-row m-note">' + (isRemoteViewer ? 'Set the keys on the game PC. This device follows them.' : 'The keys show up here once the game runs.') + '</div>';
     return;
   }
   for (const c of st.controls) {
     const row = document.createElement('div');
-    row.className = 'control-row';
+    row.className = 'm-row control-row';
     const now = st.learning === c.action;
     const set = c.button || c.key;
-    row.innerHTML = '<span class="control-name"></span><span class="control-set"></span>';
+    row.innerHTML = '<span class="t"><span class="control-name"></span><span class="control-set"></span></span>';
     row.querySelector('.control-name').textContent = c.name;
     row.querySelector('.control-set').textContent = now ? 'click into the game window and press it there...' : (set || 'not set');
     if (now) row.querySelector('.control-set').classList.add('learning');
-    const btn = (label, body) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini-btn'; b.textContent = label; b.addEventListener('click', () => controlsCommand(body)); row.appendChild(b); };
+    const btn = (label, body) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = label; b.addEventListener('click', () => controlsCommand(body)); row.appendChild(b); };
     if (now) btn('Cancel', { cancel: true });
     else { btn('Set', { learn: c.action }); if (set) btn('Clear', { clear: c.action }); }
     controlsList.appendChild(row);
@@ -2420,7 +2323,6 @@ async function controlsCommand(body) {
   } catch (e) { /* the next load shows the state */ }
   setTimeout(loadControls, 150);
 }
-document.querySelector('[data-fold="keys"]').addEventListener('toggle', e => { if (e.target.open) loadControls(); });
 settingsReady.then(loadControls);
 
 // Keys from the game (BepInEx config, section Keys). The game counts the presses and sends the counts with every snapshot,
@@ -2434,13 +2336,16 @@ function applyGameKeys(k) {
   lastKeys = k;
   if (!before || settings.display.followKeys === false) return;
   const diff = key => (k[key] || 0) - (before[key] || 0);
-  if (diff('combat') < 0 || diff('zoomIn') < 0 || diff('zoomOut') < 0) return;
+  if (['combat', 'zoomIn', 'zoomOut', 'look', 'center', 'north'].some(key => diff(key) < 0)) return;
   if (diff('combat') % 2 === 1) {
     const mode = settings.preset.mode;
     setPreset(mode === 'combatAll' || mode === 'combatSelected' ? 'all' : (settings.preset.lastCombat || 'combatAll'));
   }
   const zoom = diff('zoomOut') - diff('zoomIn');
   if (zoom) scale = clampScale(scale * Math.pow(KEY_ZOOM_STEP, zoom));
+  if (diff('look')) nextMapLook(diff('look'));
+  if (diff('center')) recenter();
+  if (diff('north') % 2 === 1) toggleMapUp();
 }
 
 // The top edge of the bar, so the "YOU ARE JAMMED" chip at the bottom sits above it instead of under it.
@@ -2449,30 +2354,143 @@ function combatBarTop() {
   return combatBar.hidden ? Infinity : combatBar.offsetTop;
 }
 
-// The rotate button is for touch screens. It goes off, left (the top of the page at the right of the screen, so the phone
-// is turned to the left to read it), right, off. The choice is kept on the device.
-// Fold-open sections in the panels remember on this device which ones were open.
-const FOLD_KEY = 'notacmap_folds';
-function readFolds() {
-  try { return JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) { return {}; }
-}
-// The sections that start open fire a toggle while the page is set up, those are not choices and are not stored.
-let foldsLive = false;
-setTimeout(() => { foldsLive = true; }, 600);
-document.querySelectorAll('details.fold').forEach(d => {
-  const saved = readFolds()[d.dataset.fold];
-  if (typeof saved === 'boolean') d.open = saved;
-  d.addEventListener('toggle', () => {
-    if (!foldsLive) return;
-    const all = readFolds();
-    all[d.dataset.fold] = d.open;
-    try { localStorage.setItem(FOLD_KEY, JSON.stringify(all)); } catch (e) { /* storage is off, the folds just forget */ }
-    const openPanel = document.querySelector('.panel.open');
-    if (openPanel && typeof fitPanelToScreen === 'function') fitPanelToScreen(openPanel);
-  });
-});
+// ---- The menu: one window with the topics on the left (in two rows at the top on an upright phone). Every switch in it has
+// data-group and data-key, its place in the settings. A list in it is a fold, and only one is open at a time.
+const menuEl = document.getElementById('menu'), menuBody = document.getElementById('menuBody'), menuBtn = document.getElementById('menuBtn');
+const menuSearch = document.getElementById('menuSearch');
+const menuSections = [...menuBody.querySelectorAll('section')];
+let menuTab = 'units';
 
-// The explanation of a switch (data-note) shows under it when the mouse rests on it, or when a finger is held on it.
+function menuShows(tab) { return !menuEl.hidden && statsCard.hidden && menuTab === tab && !menuSearch.value.trim(); }
+function setMenuTab(tab) {
+  menuTab = tab;
+  menuSearch.value = '';
+  searchMenu();
+  colorPicker.close();
+  showDevices(false);
+  menuSections.forEach(s => s.classList.toggle('on', s.dataset.tab === tab));
+  menuEl.querySelectorAll('[data-tab-btn]').forEach(b => {
+    b.classList.toggle('on', b.dataset.tabBtn === tab);
+    b.setAttribute('aria-pressed', b.dataset.tabBtn === tab);
+  });
+  menuBody.scrollTop = 0;
+  if (tab === 'stats' && !menuEl.hidden) loadStats();
+  if (tab === 'keys') loadControls();
+}
+function openMenu(tab) {
+  closeStatsCard();
+  menuEl.hidden = false;
+  menuBtn.classList.add('on');
+  menuBtn.setAttribute('aria-expanded', 'true');
+  setMenuTab(tab || menuTab);
+  syncMenu();
+}
+function closeMenu() {
+  if (menuEl.hidden) return;
+  setMenuTab(menuTab);
+  menuEl.hidden = true;
+  menuBtn.classList.remove('on');
+  menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.blur();
+}
+menuBtn.addEventListener('click', () => { if (menuEl.hidden || !statsCard.hidden) openMenu(); else closeMenu(); });
+document.getElementById('menuClose').addEventListener('click', closeMenu);
+menuEl.querySelectorAll('[data-tab-btn]').forEach(b => b.addEventListener('click', () => setMenuTab(b.dataset.tabBtn)));
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !document.getElementById('helpDialog').hidden || !document.getElementById('lanConsent').hidden) return;
+  if (!statsCard.hidden) closeStatsCard();
+  else if (menuEl.hidden) return;
+  else if (menuSearch.value) { menuSearch.value = ''; searchMenu(); }
+  else if (colorPicker.isOpen()) colorPicker.close();
+  else if (!document.getElementById('devicesPanel').hidden) showDevices(false);
+  else closeMenu();
+});
+// a key pressed while a button on the map still has focus from its last click made the browser draw its focus ring on it
+document.addEventListener('keydown', e => {
+  const a = document.activeElement;
+  if (e.key !== 'Tab' && a && a.tagName === 'BUTTON' && a.closest('.map-btns') && !a.matches(':focus-visible')) a.blur();
+}, true);
+
+// The phone link has a page of its own inside Device. Leaving it hides the code again.
+function showDevices(on) {
+  const panel = document.getElementById('devicesPanel');
+  if (panel.hidden === !on) return;
+  panel.hidden = !on;
+  document.getElementById('deviceMain').hidden = on;
+  menuBody.scrollTop = 0;
+  if (on) refreshLan(); else hideSecret();
+}
+document.getElementById('devicesBtn').addEventListener('click', () => showDevices(true));
+document.getElementById('devicesBack').addEventListener('click', () => showDevices(false));
+
+menuBody.querySelectorAll('.m-foldbtn').forEach(b => b.addEventListener('click', () => {
+  const fold = b.closest('.m-fold'), open = !fold.classList.contains('open');
+  menuBody.querySelectorAll('.m-fold').forEach(f => {
+    const on = open && f === fold;
+    f.classList.toggle('open', on);
+    f.querySelector('.m-foldbtn').setAttribute('aria-expanded', on);
+  });
+  if (open) fold.scrollIntoView({ block: 'nearest' });
+}));
+
+// The switch of a whole list. Off switches everything in it off and remembers how it was, on brings that back.
+menuBody.querySelectorAll('[data-master]').forEach(master => master.addEventListener('change', () => {
+  const name = master.dataset.master;
+  const boxes = [...master.closest('.m-fold').querySelectorAll('.m-in input[data-group]')];
+  const before = {}, groups = new Set();
+  boxes.forEach(b => { before[b.dataset.group + '.' + b.dataset.key] = b.checked; groups.add(b.dataset.group); });
+  const saved = settings.groups[name];
+  const back = saved && Object.values(saved).some(Boolean) ? saved : null;
+  boxes.forEach(b => {
+    const key = b.dataset.group + '.' + b.dataset.key;
+    settings[b.dataset.group][b.dataset.key] = master.checked && (back && key in back ? back[key] : DEFAULT_SETTINGS[b.dataset.group][b.dataset.key]);
+  });
+  if (!master.checked) settings.groups[name] = before;
+  syncFilterCheckboxes();
+  groups.forEach(noteManualFilterChange);
+  saveSettings();
+}));
+
+// Choices with a few answers are buttons in a row. The select behind them holds the value.
+menuBody.querySelectorAll('.seg[data-for] button').forEach(b => b.addEventListener('click', () => {
+  const sel = document.getElementById(b.parentElement.dataset.for);
+  sel.value = b.dataset.v;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+}));
+
+// Everything in the menu that only shows what is set: the rows of buttons, "3 of 4 on", and the switches of the lists.
+function syncMenu() {
+  menuBody.querySelectorAll('.seg[data-for]').forEach(seg => {
+    const now = document.getElementById(seg.dataset.for).value;
+    seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === now); b.setAttribute('aria-pressed', b.dataset.v === now); });
+  });
+  menuBody.querySelectorAll('.m-fold').forEach(fold => {
+    const boxes = [...fold.querySelectorAll('.m-in input[data-group]')], on = boxes.filter(b => b.checked).length;
+    const master = fold.querySelector('[data-master]');
+    if (master) master.checked = on > 0;
+    fold.querySelector('.n').textContent = on === boxes.length ? 'all on' : on ? on + ' of ' + boxes.length + ' on' : master ? 'off' : 'all off';
+  });
+}
+menuEl.addEventListener('change', syncMenu);
+
+function searchMenu() {
+  const words = menuSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  menuEl.classList.toggle('searching', words.length > 0);
+  let hits = 0;
+  if (words.length) {
+    colorPicker.close();
+    showDevices(false);
+    menuBody.querySelectorAll('[data-find]').forEach(row => {
+      const hit = words.every(w => row.dataset.find.includes(w)) && !row.querySelector(':scope > button[hidden]');
+      row.classList.toggle('hit', hit);
+      if (hit) hits++;
+    });
+  }
+  document.getElementById('menuNothing').hidden = !words.length || hits > 0;
+}
+menuSearch.addEventListener('input', () => { searchMenu(); menuBody.scrollTop = 0; });
+
+// The long explanation of a switch (data-note) shows under it when the mouse rests on it, or when a finger is held on it.
 let noteLabel = null, noteTimer = null, noteHeld = false;
 function hideNote() {
   clearTimeout(noteTimer);
@@ -2489,15 +2507,21 @@ function showNote(label) {
     label.appendChild(tip);
   }
   label.classList.add('show-note');
+  // no room under it: above it
+  tip.style.top = ''; tip.style.bottom = '';
+  let top = 0;
+  for (let el = label; el && el !== menuBody; el = el.offsetParent) top += el.offsetTop;
+  const at = top - (menuBody.offsetParent === label.offsetParent ? menuBody.offsetTop : 0) - menuBody.scrollTop;
+  if (at + label.offsetHeight + tip.offsetHeight > menuBody.clientHeight && at > tip.offsetHeight) { tip.style.top = 'auto'; tip.style.bottom = 'calc(100% - 2px)'; }
   noteLabel = label;
 }
-function noteLabelOf(target) { return target && target.closest ? target.closest('.panel label[data-note]') : null; }
+function noteLabelOf(target) { return target && target.closest ? target.closest('#menu [data-note]') : null; }
 if (matchMedia('(hover: hover)').matches) {
   document.addEventListener('mouseover', e => {
     const l = noteLabelOf(e.target);
     if (l === noteLabel) return;
     hideNote();
-    if (l) noteTimer = setTimeout(() => showNote(l), 400);
+    if (l) noteTimer = setTimeout(() => showNote(l), 600);
   });
 }
 document.addEventListener('pointerdown', e => {
@@ -2514,139 +2538,79 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('scroll', hideNote, true);
 
-// MENU: the buttons that are not needed all the time (fullscreen, rotate, devices) sit in a row that opens under the MENU button and
-// closes again after a tap. The MENU button is only there while at least one of them is available on this device.
-const menuBtn = document.getElementById('menuBtn');
-const menuRow = document.getElementById('menuRow');
-// Both only touch an attribute that really changes: the observer below watches "hidden", and setting it to the value it already has
-// still counts as a change, which would start it again and never stop.
-function closeMenu() { if (!menuRow.hidden) menuRow.hidden = true; menuBtn.classList.remove('active'); }
-function updateMenu() {
-  const any = [...menuRow.children].some(b => !b.hidden);
-  if (menuBtn.hidden === any) menuBtn.hidden = !any;
-  if (!any) closeMenu();
-}
-menuBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  const open = menuRow.hidden;
-  document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
-  menuRow.hidden = !open;
-  menuBtn.classList.toggle('active', open);
-});
-menuRow.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(closeMenu, 0); });
-document.addEventListener('click', e => { if (!menuRow.hidden && !e.target.closest('#menuRow, #menuBtn')) closeMenu(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-// a key pressed while a corner button still has focus from its last click made the browser draw its focus ring on it
-document.addEventListener('keydown', () => {
-  const a = document.activeElement;
-  if (a && a.closest && a.closest('#controls') && a.tagName === 'BUTTON' && !a.classList.contains('active')) a.blur();
-}, true);
-new MutationObserver(updateMenu).observe(menuRow, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
-updateMenu();
-
-// MAP UP: a quick switch between north up and your heading up (the same setting as in DISPLAY).
+// NORTH UP: a quick switch between north up and your heading up (the same setting as in MENU > Map).
 const mapUpBtn = document.getElementById('mapUpBtn');
 function mapUpLabel() {
-  mapUpBtn.textContent = settings.display.mapUp === 'heading' ? '\u2316 heading up' : '\u2316 north up';
+  mapUpBtn.textContent = settings.display.mapUp === 'heading' ? 'heading up' : 'north up';
 }
-mapUpBtn.addEventListener('click', () => {
+function toggleMapUp() {
   settings.display.mapUp = settings.display.mapUp === 'heading' ? 'north' : 'heading';
   viewHeadingDeg = 0; viewHeadingAt = 0;
-  const sel = document.getElementById('mapUpSelect');
-  if (sel) sel.value = settings.display.mapUp;
+  document.getElementById('mapUpSelect').value = settings.display.mapUp;
   mapUpLabel();
+  syncMenu();
   saveSettings();
-});
+}
+mapUpBtn.addEventListener('click', toggleMapUp);
 mapUpLabel();
 
+// The rotate button is for touch screens. It goes off, left (the top of the page at the right of the screen, so the phone
+// is turned to the left to read it), right, off. The choice is kept on the device.
 const rotateBtn = document.getElementById('rotateBtn');
 if (matchMedia('(pointer: coarse)').matches) rotateBtn.hidden = false;
-function rotateLabel() {
-  rotateBtn.textContent = '\u21bb rotate';
-  rotateBtn.classList.toggle('active', rotation !== 0);
-  document.getElementById('menuBtn').classList.toggle('rotated', rotation !== 0);
-}
+function rotateLabel() { rotateBtn.classList.toggle('active', rotation !== 0); }
 rotateBtn.addEventListener('click', () => {
   rotation = rotation === 0 ? 90 : rotation === 90 ? 270 : 0;
   settings.display.rotate = rotation;
   rotateLabel();
   resize();
-  const open = document.querySelector('.panel.open');
-  if (open) fitPanelToScreen(open);
   saveSettings();
 });
 settingsReady.then(updateWakeLock);
 settingsReady.then(() => { rotation = settings.display.rotate === 90 || settings.display.rotate === 270 ? settings.display.rotate : 0; rotateLabel(); resize(); });
 window.addEventListener('orientationchange', () => setTimeout(resize, 150));
 
-// Only one dropdown open at a time, both panels are absolutely positioned
-// under their own button, but the two buttons sit close together in the
-// stack, so an open panel would otherwise cover the next button down.
-function togglePanel(panel, btn) {
-  const opening = !panel.classList.contains('open');
-  document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
-  document.querySelectorAll('#controls button.active').forEach(b => b.classList.remove('active'));
-  if (opening) {
-    panel.classList.add('open');
-    btn.classList.add('active');
-    fitPanelToScreen(panel);
-  } else if (btn && btn.blur) {
-    btn.blur();
-  }
-  if (!document.getElementById('devicesPanel').classList.contains('open')) hideSecret();
-}
-
-// A panel starts below the button stack, so its room is whatever is left
-// under that point. Taller than that and it scrolls inside instead of running
-// off the bottom of a phone screen.
-function fitPanelToScreen(panel) {
-  // clearing the height for a moment drops the scroll position, so opening a fold further down jumped back to the top
-  const keep = panel.scrollTop;
-  panel.style.maxHeight = '';
-  const room = effectiveSize().h - pageTop(panel) - 8;
-  panel.style.maxHeight = Math.max(120, room) + 'px';
-  panel.scrollTop = keep;
-}
-window.addEventListener('resize', () => {
-  const open = document.querySelector('.panel.open');
-  if (open) fitPanelToScreen(open);
-});
-document.getElementById('filterBtn').addEventListener('click', () => {
-  togglePanel(document.getElementById('filterPanel'), document.getElementById('filterBtn'));
-});
-document.getElementById('devicesBtn').addEventListener('click', () => {
-  togglePanel(document.getElementById('devicesPanel'), document.getElementById('devicesBtn'));
-});
-// ---- STATS (Stats.cs): this life, this round, all time. Opens by itself when a round ends and with the game's scoreboard (Esc).
-const statsPanel = document.getElementById('statsPanel'), statsBtn = document.getElementById('statsBtn');
-let statsData = null, statsTab = 'round', statsSeen = null, statsOpenedByBoard = false, statsLoading = false;
-document.getElementById('statsBtn').addEventListener('click', () => { togglePanel(statsPanel, statsBtn); if (statsPanel.classList.contains('open')) loadStats(); });
+// ---- Stats (Stats.cs): this life, this round, all time. In the menu, and on a card of their own that opens by itself: short with
+// the game's scoreboard (Esc) and gone with it, in full when a round ends and there until it is closed. The menu waits behind it.
+const statsPanel = document.getElementById('statsPanel'), statsCard = document.getElementById('statsCard'), statsCardBody = document.getElementById('statsCardBody');
+let statsData = null, statsTab = 'round', statsSeen = null, statsLoading = false, statsAgain = false;
+let statsCardFor = null;      // 'board' or 'end'
+let statsCardShort = false;
 async function loadStats() {
-  if (statsLoading) return;
+  if (statsLoading) { statsAgain = true; return; }
   statsLoading = true;
   try { const r = await fetch('/stats', { cache: 'no-store' }); if (r.ok) { statsData = await r.json(); renderStats(); } } catch (e) { /* next note tries again */ }
   statsLoading = false;
+  if (statsAgain) { statsAgain = false; loadStats(); }
 }
-function openStats(tab) {
-  if (tab) statsTab = tab;
-  if (!statsPanel.classList.contains('open')) togglePanel(statsPanel, statsBtn);
+function openStatsCard(why) {
+  statsCardFor = why;
+  statsCardShort = why === 'board';
+  statsTab = 'round';
+  statsCard.hidden = false;
+  document.documentElement.classList.add('stats-card');
+  hideSecret();
+  renderStats();
+  statsCardBody.scrollTop = 0;
   loadStats();
 }
+function closeStatsCard() {
+  if (statsCard.hidden) return;
+  statsCard.hidden = true;
+  statsCardFor = null;
+  document.documentElement.classList.remove('stats-card');
+  renderStats();
+}
+document.getElementById('statsCardClose').addEventListener('click', closeStatsCard);
 function noteStats(n) {
   if (!n) return;
   const before = statsSeen;
   statsSeen = n;
   if (!before) { loadStats(); return; }
-  if (n.ended > before.ended && settings.display.statsAfterRound !== false) openStats('round');
-  if (n.board && !before.board && settings.display.statsWithBoard !== false && !statsPanel.classList.contains('open')) { statsOpenedByBoard = true; openStats(); }
-  if (!n.board && before.board && statsOpenedByBoard) { statsOpenedByBoard = false; if (statsPanel.classList.contains('open')) togglePanel(statsPanel, statsBtn); }
-  if (n.v !== before.v && statsPanel.classList.contains('open')) loadStats();
-  else if (n.v !== before.v) statsBtnLabel();
-}
-function statsBtnLabel() {
-  // the button stays short; the round's kills once there are some
-  const k = statsData && statsData.round && statsData.round.kills;
-  statsBtn.innerHTML = '&#9733; stats' + (k ? ' &middot; ' + k : '');
+  if (n.ended > before.ended && settings.display.statsAfterRound !== false) openStatsCard('end');
+  if (n.board && !before.board && settings.display.statsWithBoard !== false && statsCard.hidden) openStatsCard('board');
+  if (!n.board && before.board && statsCardFor === 'board') closeStatsCard();
+  if (n.v !== before.v && (!statsCard.hidden || menuShows('stats'))) loadStats();
 }
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STAT_KIND = { plane: ['jet', 'jets'], helicopter: ['heli', 'helis'], ship: ['ship', 'ships'], building: ['building', 'buildings'], ground: ['ground unit', 'ground'] };
@@ -2667,79 +2631,82 @@ function topNames(map, n) {
   for (const [k, v] of Object.entries(map || {})) { const name = k.split('|')[1] || k; byName[name] = (byName[name] || 0) + v; }
   return Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, n);
 }
-function renderStats() {
-  statsBtnLabel();
-  const d = statsData;
-  if (!d || !d.round) { statsPanel.innerHTML = '<div class="note">Stats show up here once you fly a mission.</div>'; return; }
-  const line = (a, b) => `<div class="line"><span>${a}</span><span>${b}</span></div>`;
-  const list = (a, b) => b ? `<div class="list"><span>${a}</span><div>${b}</div></div>` : '';
-  const big = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+const statMode = d => d.mode === 'sp' ? 'singleplayer' : 'multiplayer';
+function statsHtml(d, short, inEndCard) {
+  const line = (a, b) => `<div class="st-line"><span>${a}</span><span>${b}</span></div>`;
+  const two = (a, b) => b ? `<div class="st-line two"><span>${a}</span><span>${b}</span></div>` : '';
+  const lines = t => t ? `<div class="st-lines">${t}</div>` : '';
+  const nums = (list, low) => `<div class="nums${low ? ' low' : ''}">${list.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>`;
+  const cap = t => `<div class="m-cap">${t}</div>`;
   const kd = (k, dd) => dd ? (k / dd).toFixed(1) : (k ? k + '.0' : '-');
-  const tab = (id, label) => `<button type="button" class="mini-btn ${statsTab === id ? 'active' : ''}" data-stats-tab="${id}">${label}</button>`;
-  let h = `<div class="tabs">${tab('life', 'this life')}${tab('round', 'this round')}${tab('all', 'all time')}</div>`;
-  if (statsTab === 'round' && d.roundEnded && d.result) h += `<div class="result ${d.result === 'Victory' ? 'victory' : 'defeat'}">${esc(d.result).toUpperCase()}</div>`;
-  const combat = (t, extra) => {
-    let x = `<div class="group"><h4>Combat</h4><div class="big">${big(t.kills, 'kills')}${big(t.assists, 'assists')}${big(t.deaths, 'deaths')}</div>`;
-    x += list('Destroyed', byKindLine(t.killsByName));
-    if (t.missiles) x += line('Missiles shot down', t.missiles);
-    if (t.friendlyFire) x += line('Friendly fire', t.friendlyFire);
-    x += extra || '';
-    return x + '</div>';
-  };
-  const found = t => `<div class="group"><h4>Found by your sensors</h4><div class="big">${big(t.finds, 'found')}${big(t.newForTeam, 'new for team')}${big(t.laterDestroyed, 'later destroyed')}</div>${list('Found', byKindLine(t.findsByName))}</div>`;
+  const kills = n => n + (n === 1 ? ' kill' : ' kills');
+  if (short) {
+    const t = d.round, life = d.life || {};
+    return nums([[t.kills, 'kills'], [t.assists, 'assists'], [t.deaths, 'deaths']])
+      + lines(line('This life', kills(life.kills || 0)) + line('Found by your sensors', (t.finds || 0) + ', new for team ' + (t.newForTeam || 0)))
+      + '<button type="button" class="act st-more" data-stats-more>Show everything</button>';
+  }
+  const tab = (id, label) => `<button type="button" class="${statsTab === id ? 'on' : ''}" aria-pressed="${statsTab === id}" data-stats-tab="${id}">${label}</button>`;
+  let h = `<div class="seg" role="group" aria-label="Stats for">${tab('life', 'This life')}${tab('round', 'This round')}${tab('all', 'All time')}</div>`;
+  const found = t => cap('Found by your sensors') + nums([[t.finds || 0, 'found'], [t.newForTeam || 0, 'new for team'], [t.laterDestroyed || 0, 'later destroyed']], true) + lines(two('By type', byKindLine(t.findsByName)));
+  const combat = (t, first, last) => cap('Combat') + nums([[t.kills || 0, 'kills'], [t.assists || 0, 'assists'], [t.deaths || 0, 'deaths']])
+    + lines(first + two('Destroyed', byKindLine(t.killsByName)) + (t.missiles ? line('Missiles shot down', t.missiles) : '') + (t.friendlyFire ? line('Friendly fire', t.friendlyFire) : '') + last);
   if (statsTab === 'life') {
     const t = d.life || {};
-    h += combat(t, d.lifePlane ? line('Flying', esc(d.lifePlane)) : '');
-    h += found(t);
+    h += combat(t, d.lifePlane ? line('Flying', esc(d.lifePlane)) : '', '') + found(t);
   } else if (statsTab === 'round') {
-    const t = d.round;
-    const killedBy = topNames(t.killedBy, 1);
-    h += combat(t, line('K/D', kd(t.kills, t.deaths)) + (d.roundBestLife ? line('Best life', d.roundBestLife + ' kills') : '') + (killedBy.length ? line('Killed by', esc(killedBy[0][0])) : ''));
-    h += found(t);
-    if (d.map) h += `<div class="small">${esc(d.map)}${d.mode === 'sp' ? ' &middot; singleplayer' : ''}</div>`;
+    const t = d.round, killedBy = topNames(t.killedBy, 1);
+    h += combat(t, '', line('K/D', kd(t.kills, t.deaths)) + (d.roundBestLife ? line('Best life', kills(d.roundBestLife)) : '') + (killedBy.length ? line('Killed by', esc(killedBy[0][0])) : '')) + found(t);
+    if (d.map && !(inEndCard && d.roundEnded)) h += `<div class="m-note">${esc(d.map)} &middot; ${statMode(d)}</div>`;
   } else {
     const a = d.all, t = a.tally;
     const best = b => b && b.value ? `${b.value} (${[b.plane, b.map, b.date].filter(Boolean).map(esc).join(', ')})` : '-';
-    h += `<div class="group"><h4>Combat</h4><div class="big">${big(t.kills, 'kills')}${big(t.deaths, 'deaths')}${big(kd(t.kills, t.deaths), 'K/D')}</div>`;
-    h += line('Assists', t.assists) + line('Best life', best(a.bestLife)) + line('Best round', best(a.bestRound));
-    h += list('By type', byKindLine(t.killsByName));
-    const tops = topNames(t.killsByName, 5);
-    if (tops.length) h += list('Most destroyed', tops.map(([n, c]) => esc(n) + ' ' + c).join(' &middot; '));
-    if (t.missiles) h += line('Missiles shot down', t.missiles);
-    h += '</div>';
+    const tops = topNames(t.killsByName, 5), killedBy = topNames(t.killedBy, 3);
+    h += cap('Combat') + nums([[t.kills, 'kills'], [t.deaths, 'deaths'], [kd(t.kills, t.deaths), 'K/D']]);
+    h += lines(line('Assists', t.assists) + two('Best life', best(a.bestLife)) + two('Best round', best(a.bestRound)) + two('By type', byKindLine(t.killsByName))
+      + two('Most destroyed', tops.map(([n, c]) => esc(n) + ' ' + c).join(' &middot; ')) + (t.missiles ? line('Missiles shot down', t.missiles) : '')
+      + two('Killed you most', killedBy.map(([n, c]) => esc(n) + ' ' + c).join(' &middot; ')));
     const planes = Object.entries(a.planes || {}).filter(([, p]) => p.kills || p.deaths).sort((x, y) => y[1].kills - x[1].kills);
     if (planes.length) {
-      h += `<details class="group fold" open><summary>By your plane</summary><table><tr><th></th><th>kills</th><th>deaths</th><th>K/D</th></tr>`;
-      for (const [n, p] of planes) h += `<tr><td>${esc(n)}</td><td class="n">${p.kills}</td><td class="n">${p.deaths}</td><td class="n">${kd(p.kills, p.deaths)}</td></tr>`;
-      h += '</table></details>';
+      h += cap('By your plane') + '<div class="st-lines"><table><tr><th>Plane</th><th>kills</th><th>deaths</th><th>K/D</th></tr>'
+        + planes.map(([n, p]) => `<tr><td>${esc(n)}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${kd(p.kills, p.deaths)}</td></tr>`).join('') + '</table></div>';
     }
-    const killedBy = topNames(t.killedBy, 3);
-    if (killedBy.length) h += `<details class="group fold"><summary>Killed you most</summary>${killedBy.map(([n, c]) => line(esc(n), c)).join('')}</details>`;
-    h += `<div class="group"><h4>Found by your sensors</h4>${line('Found', t.finds + (a.bestLifeFinds && a.bestLifeFinds.value ? ' &middot; best life ' + a.bestLifeFinds.value : ''))}${line('New for the team', t.newForTeam)}${line('Later destroyed by your team', t.laterDestroyed)}</div>`;
-    h += `<div class="small">${d.mode === 'sp' ? 'Singleplayer' : 'Multiplayer'} &middot; counted since ${esc(a.since || 'today')}, while the mod runs`;
-    if (!isRemoteViewer) h += ` &middot; <button type="button" class="mini-btn" id="statsReset">reset</button>`;
-    h += '</div>';
+    h += found(t);
+    if (a.bestLifeFinds && a.bestLifeFinds.value) h += lines(line('Most found in one life', a.bestLifeFinds.value));
+    h += `<div class="m-note">${d.mode === 'sp' ? 'Singleplayer' : 'Multiplayer'}, counted since ${esc(a.since || 'today')}, while the mod runs.</div>`;
+    if (!isRemoteViewer) h += '<button type="button" class="act st-more" data-stats-reset>Start again from zero</button>';
   }
-  h += `<div class="small"><label><input type="checkbox" id="statsAfterRound" ${settings.display.statsAfterRound !== false ? 'checked' : ''}> Open after a round</label> <label><input type="checkbox" id="statsWithBoard" ${settings.display.statsWithBoard !== false ? 'checked' : ''}> Open with the scoreboard (Esc)</label></div>`;
-  h += `<div class="small">Counted from the game's own kill messages and your sensors. "New for team" and "later destroyed" are good estimates.</div>`;
-  statsPanel.innerHTML = h;
-  statsPanel.querySelectorAll('[data-stats-tab]').forEach(b => b.addEventListener('click', () => { statsTab = b.dataset.statsTab; renderStats(); }));
-  const reset = document.getElementById('statsReset');
-  if (reset) reset.addEventListener('click', async () => {
-    if (!confirm('Start the all-time ' + (d.mode === 'sp' ? 'singleplayer' : 'multiplayer') + ' stats again from zero? The old numbers stay in a backup file, but the panel will not show them.')) return;
-    try { await fetch('/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: d.mode }) }); } catch (e) { /* shows on the next load */ }
-    setTimeout(loadStats, 400);
-  });
-  for (const [id, key] of [['statsAfterRound', 'statsAfterRound'], ['statsWithBoard', 'statsWithBoard']]) {
-    const box = document.getElementById(id);
-    box.addEventListener('change', () => { settings.display[key] = box.checked; saveSettings(); });
-  }
-  if (statsPanel.classList.contains('open')) fitPanelToScreen(statsPanel);
+  return h + '<div class="m-note">Counted from the game\'s own kill messages and your sensors. "New for team" and "later destroyed" are good estimates.</div>';
 }
-
-document.getElementById('displayBtn').addEventListener('click', () => {
-  togglePanel(document.getElementById('displayPanel'), document.getElementById('displayBtn'));
-});
+function renderStats() {
+  const d = statsData, ready = d && d.round;
+  const inCard = !statsCard.hidden, box = inCard ? statsCardBody : statsPanel;
+  if (inCard) {
+    const head = document.getElementById('statsCardHead'), end = statsCardFor === 'end';
+    const result = end && ready && d.roundEnded ? d.result : '';
+    head.className = 'card-head' + (result === 'Victory' ? ' victory' : result ? ' defeat' : '');
+    const sub = end ? (ready ? [d.map, statMode(d)].filter(Boolean).map(esc).join(' &middot; ') : '') : (statsCardShort ? 'This round &middot; ' : '') + 'closes with the scoreboard';
+    head.querySelector('b').innerHTML = (result ? esc(result).toUpperCase() : end ? 'ROUND OVER' : 'STATS') + `<small>${sub}</small>`;
+  }
+  if (!ready) { box.innerHTML = '<div class="note m-note">Stats show up here once you fly a mission.</div>'; return; }
+  const keep = box.contains(document.activeElement) ? document.activeElement.dataset.statsTab : null;
+  box.innerHTML = statsHtml(d, inCard && statsCardShort, inCard && statsCardFor === 'end');
+  if (keep) { const b = box.querySelector(`[data-stats-tab="${keep}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+async function resetStats() {
+  const mode = statsData.mode;
+  if (!confirm('Start the all-time ' + statMode(statsData) + ' stats again from zero? The old numbers stay in a backup file, but the panel will not show them.')) return;
+  try { await fetch('/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: mode }) }); } catch (e) { /* shows on the next load */ }
+  setTimeout(loadStats, 400);
+}
+[statsPanel, statsCardBody].forEach(box => box.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.statsTab) { statsTab = b.dataset.statsTab; renderStats(); }
+  else if ('statsMore' in b.dataset) { statsCardShort = false; renderStats(); }
+  else if ('statsReset' in b.dataset) resetStats();
+}));
+setMenuTab('units');
 
 // Every ctx.font assignment on the canvas goes through here, so the Text Size
 // setting reaches every label. Assigning ctx.font makes the browser re-parse
@@ -2918,7 +2885,7 @@ const bgImage = new Image();
 let bgReady = false;
 let bgCanvas = null; // processed copy of bgImage, the land with the sea cut out, see below
 // The map texture draws open sea as a flat color, which looks bad as a backdrop and does not look like water. The sea is
-// painted in the Water color instead (deep blue by default, the swatch is in DISPLAY). Where the sea is comes from the game's
+// painted in the Water color instead (deep blue by default, MENU > Style). Where the sea is comes from the game's
 // own ocean depth map when the plugin sends one (/mapwater.png: dark is deep sea, white is land). A map without one falls back
 // to the sea color: the four corners are open sea on a map with land in the middle, so sampling them gives that color. That
 // only works when the sea is one color on that map, and a land pixel that happens to have almost the same color is no sea:
@@ -2997,17 +2964,23 @@ function landAtTheEdge() {
 }
 
 function paintEdgeFade() {
+  const made = edgeFade(oceanCanvas, bgCanvas, waterCanvas, LAND_ALPHA);
+  oceanCanvas = made.canvas;
+  oceanReach = made.reach;
+  oceanDeepStyle = '';   // nothing beyond it
+}
+function edgeFade(reuse, land, water, landAlpha) {
   const W = mapInfo.mapSizeX, H = mapInfo.mapSizeY;
   const perPixel = Math.max(W, H) * (1 + 2 * EDGE_FADE) / EDGE_PIXELS;
   const w = Math.round(W / perPixel), h = Math.round(H / perPixel), reach = Math.round(Math.max(W, H) * EDGE_FADE / perPixel);
-  const c = oceanCanvas || document.createElement('canvas');
+  const c = reuse || document.createElement('canvas');
   c.width = w + 2 * reach; c.height = h + 2 * reach;
   const x = c.getContext('2d', { willReadFrequently: true });
   x.imageSmoothingQuality = 'high';
-  x.globalAlpha = LAND_ALPHA;
-  x.drawImage(bgCanvas, 0, 0, w, h);
+  x.globalAlpha = landAlpha;
+  x.drawImage(land, 0, 0, w, h);
   x.globalAlpha = 1;
-  x.drawImage(waterCanvas, 0, 0, w, h);
+  if (water) x.drawImage(water, 0, 0, w, h);
   const map = x.getImageData(0, 0, w, h).data;
   // the edge as one closed line, clockwise from the north west corner, as running sums so that any stretch of it can be averaged
   const around = 2 * (w + h), sums = [0, 1, 2, 3].map(() => new Float64Array(3 * around + 1));
@@ -3039,9 +3012,7 @@ function paintEdgeFade() {
     }
   }
   x.putImageData(img, 0, 0);
-  oceanCanvas = c;
-  oceanReach = reach * W / w;
-  oceanDeepStyle = '';   // nothing beyond it
+  return { canvas: c, reach: reach * W / w };
 }
 
 function paintOcean() {
@@ -3305,7 +3276,7 @@ const MISSILE_TRAIL_MIN_DIST = 10;
 const TRAIL_JUMP = 10000;   // nothing moves this many meters between two updates: it is another unit with the same id
 let lastSnapT = -1;
 
-// Fair play (DISPLAY): hides what the cockpit does not give you. It only changes what is drawn, the other switches keep their value.
+// Fair play (MENU > Units): hides what the cockpit does not give you. It only changes what is drawn, the other switches keep their value.
 function fairPlay() { return settings.display.fairPlay === true; }
 
 function updateTrails(snap) {
@@ -3449,6 +3420,287 @@ function drawTrail(pts, headX, headZ, color, toScreen) {
   ctx.globalAlpha = 1;
 }
 
+// ---- Map looks: Normal (the picture from the game), Night (dark, colored by height) and Low flying (what is higher than you). The
+// heights come from the plugin, which measures the ground once per map when a page first asks (/mapheight, a few seconds):
+// one point every 80 to 160 m, so a single tower or a thin peak can be missing. Both looks have light and shadow and height lines.
+const LOOKS = { normal: 'Normal', night: 'Night', low: 'Low flying' };
+const NIGHT_RAMP = [[0, 10, 26, 17], [300, 18, 40, 27], [700, 30, 58, 41], [1200, 48, 80, 59], [1800, 80, 112, 88], [2600, 128, 158, 133]];
+const NIGHT_TOP = 2600;
+const LOOK_WATER = [7, 17, 29], LOOK_OUTSIDE = [3, 9, 5];
+const LOW_ABOVE = [164, 88, 36], LOW_CLOSE = [122, 112, 44], LOW_BELOW = [16, 34, 24];
+const LOW_MARGIN = 150;         // less than this many meters below you counts as close
+const LOOK_PIXELS = 2048;       // longer side of the colored picture
+const LOOK_LINES = { night: [120, 190, 130], low: [150, 150, 120] };
+const LINE_TILE = 512, LINE_TILES_KEPT = isRemoteViewer ? 48 : 80;
+let heights = null;             // { name, w, h, v (meters, rows from the north), gx, gy (slope), fw, fh, fine, shade, inland }
+let heightsBusy = false, heightsPercent = null, heightsFailed = '', heightsAskAt = 0;
+let lookCanvas = null, lookEdge = null, lookPainted = '', lookAltitude = null, lookPaintedAt = 0, lookEdgeAt = 0, lookBusy = false;
+const lineTiles = new Map();
+
+function mapLook() { return LOOKS[settings.display.mapLook] ? settings.display.mapLook : 'normal'; }
+function setMapLook(look) {
+  settings.display.mapLook = look;
+  heightsFailed = '';
+  updateLook();
+  saveSettings();
+}
+function nextMapLook(steps) {
+  const all = Object.keys(LOOKS);
+  setMapLook(all[(all.indexOf(mapLook()) + steps) % all.length]);
+}
+document.getElementById('lookBtn').addEventListener('click', () => nextMapLook(1));
+
+// Gives the page a moment between two parts of a long calculation, so the map keeps moving.
+const breather = new MessageChannel(), breatherQueue = [];
+breather.port1.onmessage = () => breatherQueue.shift()();
+function breathe() { return new Promise(r => { breatherQueue.push(r); breather.port2.postMessage(0); }); }
+async function inParts(rows, work) {
+  let since = performance.now();
+  for (let y = 0; y < rows; y++) {
+    work(y);
+    if ((y & 15) === 15 && performance.now() - since > 8) { await breathe(); since = performance.now(); }
+  }
+}
+
+async function loadHeights() {
+  if (heightsBusy || !mapInfo || performance.now() < heightsAskAt) return;
+  heightsBusy = true;
+  const name = mapInfo.mapName;
+  try {
+    const r = await fetch('/mapheight', { cache: 'no-store' });
+    if (r.status === 202) {
+      heightsPercent = (await r.json()).percent;
+      heightsAskAt = performance.now() + 700;
+    } else if (!r.ok) {
+      heightsFailed = 'not available';   // an older plugin
+    } else {
+      const data = new DataView(await r.arrayBuffer());
+      await prepareHeights(name, data);
+      heightsPercent = null;
+    }
+  } catch (e) {
+    heightsAskAt = performance.now() + 3000;
+  }
+  heightsBusy = false;
+}
+
+async function prepareHeights(name, data) {
+  const w = data.getInt32(0, true), h = data.getInt32(4, true), n = w * h;
+  if (!(w > 1 && h > 1) || data.byteLength !== 8 + 2 * n) throw new Error('map heights: wrong size');
+  const v = new Int16Array(n), gx = new Float32Array(n), gy = new Float32Array(n);
+  await inParts(h, y => {
+    const from = (h - 1 - y) * w;   // they come from the south, the picture starts in the north
+    for (let x = 0; x < w; x++) v[y * w + x] = Math.max(0, data.getInt16(8 + 2 * (from + x), true));
+  });
+  const mx = mapInfo.mapSizeX / w, my = mapInfo.mapSizeY / h, rough = new Float32Array(n);
+  await inParts(h, y => {
+    const up = Math.max(0, y - 1), down = Math.min(h - 1, y + 1);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, left = Math.max(0, x - 1), right = Math.min(w - 1, x + 1);
+      const a = gx[i] = (v[y * w + right] - v[y * w + left]) / ((right - left) * mx);
+      const b = gy[i] = (v[down * w + x] - v[up * w + x]) / ((down - up) * my);
+      const sx = a * 2.2, sy = b * 2.2;   // light from the north west
+      rough[i] = 0.5 + 0.5 * Math.max(0, Math.min(1.9, ((sx + sy) * 0.5 + 0.75) / Math.sqrt(1 + sx * sx + sy * sy) / 0.75));
+    }
+  });
+  const k = LOOK_PIXELS / Math.max(w, h), fw = Math.round(w * k), fh = Math.round(h * k);
+  const fine = new Int16Array(fw * fh), shade = new Uint8Array(fw * fh);
+  await inParts(fh, y => {
+    const fy = Math.max(0, Math.min(h - 1.001, (y + 0.5) / fh * h - 0.5)), iy = fy | 0, b = fy - iy;
+    for (let x = 0; x < fw; x++) {
+      const fx = Math.max(0, Math.min(w - 1.001, (x + 0.5) / fw * w - 0.5)), ix = fx | 0, a = fx - ix, i = iy * w + ix;
+      const q0 = (1 - a) * (1 - b), q1 = a * (1 - b), q2 = (1 - a) * b, q3 = a * b;
+      fine[y * fw + x] = Math.ceil(v[i] * q0 + v[i + 1] * q1 + v[i + w] * q2 + v[i + w + 1] * q3);
+      shade[y * fw + x] = (rough[i] * q0 + rough[i + 1] * q1 + rough[i + w] * q2 + rough[i + w + 1] * q3) * 128;
+    }
+  });
+  let land = 0;
+  for (let x = 0; x < w; x++) land += (v[x] > 0) + (v[n - 1 - x] > 0);
+  for (let y = 0; y < h; y++) land += (v[y * w] > 0) + (v[y * w + w - 1] > 0);
+  heights = { name, w, h, v, gx, gy, fw, fh, fine, shade, inland: land / (2 * (w + h)) > EDGE_LAND_SHARE };
+  lookPainted = '';
+  lineTiles.clear();
+}
+
+function rampColor(ramp, m) {
+  if (m <= ramp[0][0]) return ramp[0].slice(1);
+  for (let i = 1; i < ramp.length; i++) {
+    const a = ramp[i - 1], b = ramp[i];
+    if (m <= b[0]) { const t = (m - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(c => a[c] + (b[c] - a[c]) * t); }
+  }
+  return ramp[ramp.length - 1].slice(1);
+}
+
+// The colored picture of the whole map. For Low flying again and again while you climb or descend.
+async function paintLook(look, altitude) {
+  lookBusy = true;
+  try {
+    const g = heights, { fw, fh, fine, shade } = g;
+    const top = NIGHT_TOP + 100, lut = new Uint8Array(top * 3);
+    for (let m = 1; m < top; m++) {
+      const c = look === 'night' ? rampColor(NIGHT_RAMP, m) : altitude === null || m <= altitude - LOW_MARGIN ? LOW_BELOW : m > altitude ? LOW_ABOVE : LOW_CLOSE;
+      lut.set(c, m * 3);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = fw; canvas.height = fh;
+    const x2d = canvas.getContext('2d');
+    const img = x2d.createImageData(fw, fh), d = img.data;
+    await inParts(fh, y => {
+      for (let p = y * fw, end = p + fw, i = p * 4; p < end; p++, i += 4) {
+        const m = fine[p];
+        d[i + 3] = 255;
+        if (m <= 0) { d[i] = LOOK_WATER[0]; d[i + 1] = LOOK_WATER[1]; d[i + 2] = LOOK_WATER[2]; continue; }
+        const c = (m < top ? m : top - 1) * 3, s = shade[p];
+        d[i] = lut[c] * s >> 7; d[i + 1] = lut[c + 1] * s >> 7; d[i + 2] = lut[c + 2] * s >> 7;
+      }
+    });
+    if (g !== heights) return;   // another map came in the meantime
+    x2d.putImageData(img, 0, 0);
+    const other = lookPainted !== look;
+    lookCanvas = canvas;
+    lookPainted = look;
+    lookAltitude = altitude;
+    lookPaintedAt = performance.now();
+    if (!g.inland) lookEdge = null;
+    else if (other || lookPaintedAt - lookEdgeAt > 5000) { lookEdge = edgeFade(null, canvas, null, 1).canvas; lookEdgeAt = lookPaintedAt; }
+  } finally {
+    lookBusy = false;
+  }
+}
+
+// The distance between two height lines in meters, for a picture with this many meters per pixel. Every fifth line is stronger.
+function lineSpacing(perPixel) {
+  const feet = unitsInUse() === 'imperial';
+  return perPixel > 110 ? (feet ? 304.8 : 400) : perPixel > 45 ? (feet ? 152.4 : 200) : perPixel > 18 ? (feet ? 76.2 : 100) : feet ? 60.96 : 50;
+}
+function lineZoom() {
+  const want = scale / Math.min(pixelRatio, 1.5);
+  return Math.max(0, Math.min(6, Math.ceil(Math.log2(Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / LINE_TILE / want))));
+}
+
+// Height lines in square pieces, worked out when they are first on the screen, sharp at every zoom.
+function paintLineTile(zoom, tx, ty, look, spacing) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = LINE_TILE;
+  const x2d = canvas.getContext('2d'), img = x2d.createImageData(LINE_TILE, LINE_TILE), d = img.data;
+  const { w, h, v, gx, gy } = heights, perPixel = Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / (LINE_TILE << zoom);
+  const stepX = perPixel / mapInfo.mapSizeX * w, stepY = perPixel / mapInfo.mapSizeY * h, color = LOOK_LINES[look];
+  for (let py = 0; py < LINE_TILE; py++) {
+    const fy = (ty * LINE_TILE + py + 0.5) * stepY - 0.5;
+    if (fy < 0 || fy >= h - 1) continue;
+    const iy = fy | 0, b = fy - iy;
+    for (let px = 0; px < LINE_TILE; px++) {
+      const fx = (tx * LINE_TILE + px + 0.5) * stepX - 0.5;
+      if (fx < 0 || fx >= w - 1) continue;
+      const ix = fx | 0, a = fx - ix, j = iy * w + ix, q0 = (1 - a) * (1 - b), q1 = a * (1 - b), q2 = (1 - a) * b, q3 = a * b;
+      const m = v[j] * q0 + v[j + 1] * q1 + v[j + w] * q2 + v[j + w + 1] * q3;
+      if (m <= 0) continue;
+      const sx = gx[j] * q0 + gx[j + 1] * q1 + gx[j + w] * q2 + gx[j + w + 1] * q3, sy = gy[j] * q0 + gy[j + 1] * q1 + gy[j + w] * q2 + gy[j + w + 1] * q3;
+      const rise = Math.sqrt(sx * sx + sy * sy) * perPixel;   // meters of height per pixel
+      if (rise <= spacing * 0.004) continue;
+      const at = m / spacing, line = Math.round(at);
+      if (line < 1) continue;
+      const strong = line % 5 === 0, away = Math.abs(at - line) * spacing / rise;
+      const alpha = Math.max(0, Math.min(1, (strong ? 1.3 : 0.95) - away)) * (strong ? 0.6 : 0.32) * Math.min(1, spacing / rise / 5);
+      if (alpha <= 0) continue;
+      const i = (py * LINE_TILE + px) * 4;
+      d[i] = color[0]; d[i + 1] = color[1]; d[i + 2] = color[2]; d[i + 3] = alpha * 255;
+    }
+  }
+  x2d.putImageData(img, 0, 0);
+  return canvas;
+}
+
+function drawLines(look, x0, y0, perMeter, whole) {
+  const zoom = lineZoom(), longer = Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY), size = longer / (1 << zoom);   // meters
+  const spacing = lineSpacing(size / LINE_TILE), reach = viewHeadingDeg ? Math.hypot(viewWidth, viewHeight) / 2 : 0;
+  const left = reach ? viewWidth / 2 - reach : 0, right = reach ? viewWidth / 2 + reach : viewWidth;
+  const top = reach ? viewHeight / 2 - reach : 0, bottom = reach ? viewHeight / 2 + reach : viewHeight;
+  const px = size * perMeter, from = (a, o) => Math.max(0, Math.floor((a - o) / px)), to = (a, o, full) => Math.min(Math.ceil(full / size) - 1, Math.floor((a - o) / px));
+  const start = performance.now();
+  for (let ty = from(top, y0); ty <= to(bottom, y0, mapInfo.mapSizeY); ty++) {
+    for (let tx = from(left, x0); tx <= to(right, x0, mapInfo.mapSizeX); tx++) {
+      const keyOf = (z, x, y, s) => look + '/' + s + '/' + z + '/' + x + '/' + y, key = keyOf(zoom, tx, ty, spacing);
+      let tile = lineTiles.get(key);
+      if (!tile && performance.now() - start < 10) tile = paintLineTile(zoom, tx, ty, look, spacing);
+      const sx = whole(x0 + tx * px), sy = whole(y0 + ty * px), sw = whole(x0 + (tx + 1) * px) - sx, sh = whole(y0 + (ty + 1) * px) - sy;
+      if (tile) {
+        lineTiles.delete(key);   // the one used last goes to the end
+        lineTiles.set(key, tile);
+        ctx.drawImage(tile, sx, sy, sw, sh);
+      } else if (zoom > 0) {
+        // not ready yet: the same part of the coarser picture
+        const coarse = lineTiles.get(keyOf(zoom - 1, tx >> 1, ty >> 1, lineSpacing(2 * size / LINE_TILE)));
+        if (coarse) ctx.drawImage(coarse, (tx & 1) * LINE_TILE / 2, (ty & 1) * LINE_TILE / 2, LINE_TILE / 2, LINE_TILE / 2, sx, sy, sw, sh);
+      }
+    }
+  }
+  while (lineTiles.size > LINE_TILES_KEPT) lineTiles.delete(lineTiles.keys().next().value);
+}
+
+// Draws the map in the chosen look. False: not ready yet (or Normal), the normal picture is drawn then.
+function drawLook(rect) {
+  const look = mapLook();
+  if (look === 'normal' || !heights || heights.name !== mapInfo.mapName || !lookCanvas || lookPainted === '') return false;
+  const { sx0, sy0, sx1, sy1, whole } = rect, cx = viewWidth / 2, cy = viewHeight / 2, R = Math.hypot(viewWidth, viewHeight) / 2 + 2;
+  ctx.fillStyle = rgbStrOf(heights.inland ? LOOK_OUTSIDE : LOOK_WATER);
+  ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  if (lookEdge) {
+    const reach = EDGE_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / scale;
+    ctx.drawImage(lookEdge, sx0 - reach, sy0 - reach, sx1 - sx0 + 2 * reach, sy1 - sy0 + 2 * reach);
+  }
+  ctx.drawImage(lookCanvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
+  drawLines(lookPainted, sx0, sy0, 1 / scale, whole);
+  return true;
+}
+const rgbStrOf = c => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
+
+// Called with every frame: gets the heights when a look needs them, repaints when the look or your altitude changed.
+let lookMouse = null;
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') lookMouse = pagePoint(e); });
+canvas.addEventListener('pointerleave', () => { lookMouse = null; });
+function updateLook() {
+  const look = mapLook(), here = !!(heights && mapInfo && heights.name === mapInfo.mapName);
+  if (look !== 'normal' && mapInfo && !here && !heightsFailed) loadHeights();
+  if (look !== 'normal' && here && !lookBusy) {
+    const now = latest && latest.player ? latest.player.y : lookAltitude;
+    const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15) && performance.now() - lookPaintedAt > 700;
+    if (lookPainted !== look || climbed) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
+  }
+  const ready = here && lookPainted === look;
+  setText(document.getElementById('lookName'), look === 'normal' || ready ? LOOKS[look] : heightsFailed || (heightsPercent !== null && !here ? 'measuring ' + heightsPercent + ' %' : 'loading'));
+  document.getElementById('lookBtn').classList.toggle('on', look !== 'normal');
+  showLookKey(look !== 'normal' && ready ? look : '');
+}
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+let lookKeyShown = '';
+function showLookKey(look) {
+  const box = document.getElementById('lookKey'), state = look && look + unitsInUse();
+  if (state !== lookKeyShown) {
+    lookKeyShown = state;
+    box.hidden = !look;
+    const bar = NIGHT_RAMP.map(c => rgbStrOf(c.slice(1)) + ' ' + c[0] / NIGHT_TOP * 100 + '%').join(', ');
+    const part = (c, t) => `<div><i style="background:${rgbStrOf(c)}"></i>${t}</div>`;
+    box.innerHTML = !look ? '' : (look === 'night'
+      ? `<div class="bar" style="background:linear-gradient(90deg, ${bar})"></div><div class="ends"><span>0</span><span>${fmtAltitude(NIGHT_TOP / 2)}</span><span>${fmtAltitude(NIGHT_TOP)}</span></div>`
+      : part(LOW_ABOVE, 'higher than you') + part(LOW_CLOSE, 'less than ' + fmtAltitude(LOW_MARGIN) + ' below') + part(LOW_BELOW, 'lower than that'))
+      + '<div id="lookLines"></div>' + (matchMedia('(hover: hover)').matches ? '<div id="lookGround"></div>' : '');
+  }
+  if (!look) return;
+  setText(document.getElementById('lookLines'), 'lines every ' + fmtAltitude(lineSpacing(Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / (LINE_TILE << lineZoom()))));
+  const ground = document.getElementById('lookGround');
+  if (ground) setText(ground, 'ground here ' + groundText());
+}
+function groundText() {
+  if (!lookMouse) return '-';
+  const origin = getViewOrigin(), [dx, dz] = screenOffsetToWorld(lookMouse.x - viewWidth / 2, lookMouse.y - viewHeight / 2, scale);
+  const x = Math.floor(((origin.x + dx) / mapInfo.mapSizeX + 0.5) * heights.w), y = Math.floor((0.5 - (origin.z + dz) / mapInfo.mapSizeY) * heights.h);
+  if (x < 0 || y < 0 || x >= heights.w || y >= heights.h) return '-';
+  const m = heights.v[y * heights.w + x];
+  return m > 0 ? fmtAltitude(Math.round(m / 10) * 10) : 'water';
+}
+
 function drawBackground(origin) {
   if (!mapInfo || !bgReady || !bgCanvas) return;
   const cx = viewWidth / 2, cy = viewHeight / 2;
@@ -3465,6 +3717,7 @@ function drawBackground(origin) {
   const sx1 = whole(cx + (bottomRight.x - origin.x) / scale), sy1 = whole(cy - (bottomRight.z - origin.z) / scale);
   ctx.save();
   if (viewHeadingDeg) { ctx.translate(cx, cy); ctx.rotate(-viewHeadingDeg * Math.PI / 180); ctx.translate(-cx, -cy); }
+  if (drawLook({ sx0, sy0, sx1, sy1, whole })) { ctx.restore(); return; }
   if (oceanCanvas) {
     // the sea around the map: the deepest color everywhere, the fade from the edge on top, both with the map's own area left out
     const R = Math.hypot(viewWidth, viewHeight) / 2 + 2;
@@ -3660,7 +3913,7 @@ function formatRangeM(m) {
 
 // ---- A marked target inside the weapon cone
 // In range means: within the live range of the weapon (the figure the cone is drawn with) and inside the cone angle.
-// Same numbers as the cone, nothing extra from the game. Four cues, each a DISPLAY box: the cone fills, the target
+// Same numbers as the cone, nothing extra from the game. Four cues, each with its own switch: the cone fills, the target
 // brackets close in, the range number lights up, and one slow fade when a target comes into range.
 const IN_RANGE_BRACKET_MS = 450;
 const IN_RANGE_FADE_MS = 1200;
@@ -3787,9 +4040,8 @@ function updateRingOptions() {
   const sel = document.getElementById('ringSelect');
   if (!sel) return;
   ringOptionsFor = unitsInUse();
-  sel.options[0].textContent = 'All four';
-  set.forEach((r, i) => { sel.options[i + 1].value = String(i); sel.options[i + 1].textContent = r.l + ' only'; });
-  sel.value = String(settings.display.ringKm);
+  set.forEach((r, i) => { sel.options[i + 2].textContent = r.l + ' only'; });
+  sel.value = settings.overlays.rangeRings ? String(settings.display.ringKm) : 'off';
 }
 function drawRangeRings(ctx, x, y) {
   const radii = ringsInUse();
@@ -4234,7 +4486,7 @@ function findClearBoxY(x, y, w, h) {
 // The game sends 5 updates a second, so redrawing faster than that mostly
 // repeats the same picture, and on the game's own PC a fast redraw costs game
 // frame rate. So the page draws slowly by default and speeds up when needed:
-//   idle:         the DISPLAY rate (default 8)
+//   idle:         the rate from MENU > Device (default 8)
 //   animating:    at least 15 (warning blink, LOST spin, lock snap/ring)
 //   interacting:  30 for a moment after a pan, zoom, click or key press
 // The 4ms slack stops a 20fps target from landing on every third frame of a
@@ -4314,6 +4566,7 @@ function draw() {
   if (ringOptionsFor !== unitsInUse()) updateRingOptions();
 
   updateViewHeading();
+  updateLook();
   const cx = viewWidth / 2;
   const cy = viewHeight / 2;
   const origin = getViewOrigin(); // wherever the view is centered, you, or a manual pan
@@ -4494,7 +4747,7 @@ function draw() {
       setFont(mine ? 10 : 9);
       ctx.fillStyle = mine ? col('--hud-dim') : teammateMissileColor();
       // A teammate's label shows the weapon name as well as the pilot. The pilot
-      // name/callsign is optional (DISPLAY > Show pilot names); when off, only the
+      // name/callsign is optional (MENU > Units > Pilot names); when off, only the
       // weapon name shows. With several missiles out, only the one in the full lock
       // label keeps a text label here; the others stay as bare icons.
       if (!lockPlan.unlabeledMissileIds.has(u.id)) {
@@ -4884,7 +5137,7 @@ function draw() {
   if (settings.overlays.scaleBar) drawScaleBar(ctx);
 }
 
-// Pulse (DISPLAY, off by default): one soft glow along the screen edge when a missile starts coming at you (red) or when the
+// Pulse (MENU > Warnings, off by default): one soft glow along the screen edge when a missile starts coming at you (red) or when the
 // jamming on you starts (yellow). It fades out over a second and a half, never repeats and never strobes. What was already there
 // when the page opened does not pulse, and jamming that comes back within 5 seconds counts as the same jamming.
 const PULSE_MS = 1500;
@@ -5195,7 +5448,7 @@ function drawLastPosition(ctx, toScreen) {
   ctx.restore();
 }
 
-// Game icons (DISPLAY > Icons: Game). Every kind of unit has an icon in the game's own map. The plugin cuts it out of the running game
+// Game icons (MENU > Map > Unit icons: Game). Every kind of unit has an icon in the game's own map. The plugin cuts it out of the running game
 // and serves it at /uniticon?type=NAME (404: not ready yet, ask again in a moment; 410: this kind has none). The icon is white, the page
 // tints it with the faction color. Until it has arrived, or when there is none, the unit keeps the symbol of NOTacMap.
 const gameIcons = new Map();   // type -> { state: 'new' | 'wait' | 'ready' | 'none', img, orient, size, sprite, tries, nextAt, busy, tints }
@@ -5843,11 +6096,10 @@ function showStart(view) {
   }
 }
 
-// Pick up a changed link when the page comes back into view, when DEVICES opens, and
+// Pick up a changed link when the page comes back into view, when the phone page of the menu opens, and
 // while the QR screen is showing.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshLan(); });
 window.addEventListener('focus', refreshLan);
-document.getElementById('devicesBtn').addEventListener('click', refreshLan);
 setInterval(() => {
   if (!startScreen.hidden && document.visibilityState === 'visible') refreshLan();
 }, 15000);
