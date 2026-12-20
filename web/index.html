@@ -966,7 +966,14 @@ if (document.fullscreenEnabled) {
 }
 
 const MIN_SCALE = 0.5, MAX_SCALE = 200;
-const clampScale = s => Math.min(Math.max(s, MIN_SCALE), MAX_SCALE);
+// Zoomed out all the way the whole map fits on the screen, with room to spare because you are in the middle of it and not the map.
+// On a big map and a small phone that takes more than MAX_SCALE.
+const WHOLE_MAP_ROOM = 1.5;
+function maxScale() {
+  if (!mapInfo) return MAX_SCALE;
+  return Math.max(MAX_SCALE, WHOLE_MAP_ROOM * Math.max(mapInfo.mapSizeX / viewWidth, mapInfo.mapSizeY / viewHeight));
+}
+const clampScale = s => Math.min(Math.max(s, MIN_SCALE), maxScale());
 let scale = 35; // meters per pixel; wheel or pinch to zoom
 // One notch of a mouse wheel (about 100 px) zooms by 10 %. A trackpad sends many small steps and zooms smoothly, a hard
 // flick is capped so it cannot throw the scale around.
@@ -2973,8 +2980,73 @@ const OCEAN_PIXELS = 160;  // width of the small image
 const OCEAN_FADE = 0.75;   // the deepest color is reached this many map lengths from the edge
 const OCEAN_DEEPEST = 0.35;  // brightness of the deepest water against the Water color
 
+// A map whose land runs into its edge (Inverno Highlands) is not an island, so there is no sea around it. The colors at the
+// edge go on past it, more and more blurred, and fade out into the plain background, so the map does not end in a hard square. Only
+// the colors: no mountains or coasts out there that the game does not have.
+const EDGE_LAND_SHARE = 0.05;   // this much land along the edge, and the map is not an island
+const EDGE_FADE = 0.15;         // faded out this many map lengths from the edge
+const EDGE_PIXELS = 640;        // longer side of the picture
+const LAND_ALPHA = 0.55;
+
+function landAtTheEdge() {
+  const w = bgCanvas.width, h = bgCanvas.height;
+  let land = 0;
+  for (let x = 0; x < w; x++) land += 2 - bgWaterMask[x] - bgWaterMask[(h - 1) * w + x];
+  for (let y = 0; y < h; y++) land += 2 - bgWaterMask[y * w] - bgWaterMask[y * w + w - 1];
+  return land / (2 * (w + h)) > EDGE_LAND_SHARE;
+}
+
+function paintEdgeFade() {
+  const W = mapInfo.mapSizeX, H = mapInfo.mapSizeY;
+  const perPixel = Math.max(W, H) * (1 + 2 * EDGE_FADE) / EDGE_PIXELS;
+  const w = Math.round(W / perPixel), h = Math.round(H / perPixel), reach = Math.round(Math.max(W, H) * EDGE_FADE / perPixel);
+  const c = oceanCanvas || document.createElement('canvas');
+  c.width = w + 2 * reach; c.height = h + 2 * reach;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.globalAlpha = LAND_ALPHA;
+  x.drawImage(bgCanvas, 0, 0, w, h);
+  x.globalAlpha = 1;
+  x.drawImage(waterCanvas, 0, 0, w, h);
+  const map = x.getImageData(0, 0, w, h).data;
+  // the edge as one closed line, clockwise from the north west corner, as running sums so that any stretch of it can be averaged
+  const around = 2 * (w + h), sums = [0, 1, 2, 3].map(() => new Float64Array(3 * around + 1));
+  for (let k = 0; k < 3 * around; k++) {
+    const n = k % around;
+    const ex = n < w ? n : n < w + h ? w - 1 : n < 2 * w + h ? 2 * w + h - 1 - n : 0;
+    const ey = n < w ? 0 : n < w + h ? n - w : n < 2 * w + h ? h - 1 : around - 1 - n;
+    const i = (ey * w + ex) * 4, alpha = map[i + 3];
+    for (let v = 0; v < 3; v++) sums[v][k + 1] = sums[v][k] + map[i + v] * alpha;
+    sums[3][k + 1] = sums[3][k] + alpha;
+  }
+  const img = x.createImageData(c.width, c.height), d = img.data;
+  for (let py = 0, i = 0; py < c.height; py++) {
+    const my = py - reach, ny = Math.min(Math.max(my, 0), h - 1);
+    for (let px = 0; px < c.width; px++, i += 4) {
+      const mx = px - reach, nx = Math.min(Math.max(mx, 0), w - 1);
+      const far = Math.hypot(mx - nx, my - ny), t = far / reach;
+      if (!far && (mx === 0 || my === 0 || mx === w - 1 || my === h - 1)) {
+        // the map's own outermost pixels too, the picture is stretched and would be half empty right at the edge
+        for (let v = 0, at = (my * w + mx) * 4; v < 4; v++) d[i + v] = map[at + v];
+      }
+      if (!far || t >= 1) continue;
+      const n = my < 0 ? nx : mx >= w ? w + ny : my >= h ? 2 * w + h - 1 - nx : around - 1 - ny;
+      const half = 1 + Math.round(far * 0.8), from = around + n - half, to = around + n + half + 1;
+      const alpha = sums[3][to] - sums[3][from];
+      if (!alpha) continue;
+      for (let v = 0; v < 3; v++) d[i + v] = (sums[v][to] - sums[v][from]) / alpha;
+      d[i + 3] = alpha / (to - from) * (1 - t * t * (3 - 2 * t));
+    }
+  }
+  x.putImageData(img, 0, 0);
+  oceanCanvas = c;
+  oceanReach = reach * W / w;
+  oceanDeepStyle = '';   // nothing beyond it
+}
+
 function paintOcean() {
   if (!mapInfo) return;
+  if (landAtTheEdge()) { paintEdgeFade(); return; }
   const water = settings.colors.water || DEFAULT_SETTINGS.colors.water;
   const W = mapInfo.mapSizeX, H = mapInfo.mapSizeY;
   const reach = Math.max(W, H) * OCEAN_FADE;
@@ -3190,6 +3262,7 @@ function loadMapImage() {
         attackerMemory.clear();
         nukeMemory.clear(); nukeBlasts.length = 0;
         bgReady = false;
+        scale = clampScale(scale);   // a smaller map may not zoom out as far
         bgImage.src = '/mapimage.png?' + Date.now(); // cache-bust when the map changes
       }
     })
@@ -3386,8 +3459,10 @@ function drawBackground(origin) {
   const topLeft = pixelToWorld(0, 0);
   const bottomRight = pixelToWorld(bgImage.naturalWidth, bgImage.naturalHeight);
   // The image is placed as for north up and the whole canvas is turned around the center of the screen when the map is turned.
-  const sx0 = cx + (topLeft.x - origin.x) / scale, sy0 = cy - (topLeft.z - origin.z) / scale;
-  const sx1 = cx + (bottomRight.x - origin.x) / scale, sy1 = cy - (bottomRight.z - origin.z) / scale;
+  // On whole pixels, or a thin line shows between the map and what is drawn around it.
+  const dots = ctx.getTransform().a || 1, whole = v => Math.round(v * dots) / dots;
+  const sx0 = whole(cx + (topLeft.x - origin.x) / scale), sy0 = whole(cy - (topLeft.z - origin.z) / scale);
+  const sx1 = whole(cx + (bottomRight.x - origin.x) / scale), sy1 = whole(cy - (bottomRight.z - origin.z) / scale);
   ctx.save();
   if (viewHeadingDeg) { ctx.translate(cx, cy); ctx.rotate(-viewHeadingDeg * Math.PI / 180); ctx.translate(-cx, -cy); }
   if (oceanCanvas) {
@@ -3400,12 +3475,14 @@ function drawBackground(origin) {
     ctx.rect(cx - R, cy - R, 2 * R, 2 * R);
     ctx.rect(Math.min(sx0, sx1), Math.min(sy0, sy1), Math.abs(sx1 - sx0), Math.abs(sy1 - sy0));
     ctx.clip('evenodd');
-    ctx.fillStyle = oceanDeepStyle;
-    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    if (oceanDeepStyle) {
+      ctx.fillStyle = oceanDeepStyle;
+      ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    }
     ctx.drawImage(oceanCanvas, ox0, oy0, ox1 - ox0, oy1 - oy0);
     ctx.restore();
   }
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = LAND_ALPHA;
   ctx.drawImage(bgCanvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
   ctx.globalAlpha = 1;
   if (waterCanvas) ctx.drawImage(waterCanvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
@@ -3456,10 +3533,11 @@ function drawGrid(originScreenX, originScreenY) {
   if (turned) { ctx.restore(); return; }   // the numbers and letters sit on the screen edges, they have no place on a turned map
   ctx.fillStyle = col('--hud-dim');
   setFont(11);
+  const every = Math.ceil(24 / majorPx);   // zoomed far out the numbers would run into each other
   for (let i = startCol; i <= endCol; i++) {
     const x = originScreenX + i * majorPx;
     const majorCol = Math.floor((gridOffsetX + i * CELL) / CELL);
-    if (majorCol >= 0) ctx.fillText(String(majorCol), x + 3, 12);
+    if (majorCol >= 0 && majorCol % every === 0) ctx.fillText(String(majorCol), x + 3, 12);
   }
   for (let j = startRow; j <= endRow; j++) {
     const y = originScreenY + j * majorPx;
