@@ -55,7 +55,7 @@ namespace NOTacMap
 			controls = Part("Keys and controllers", "Which controllers the game sees, what you set the map keys to, and how often they were pressed.", 77);
 			radar = Part("Radar", "Your plane's type, what your radar and eyes find (unit type, side, distance, both altitudes, size on radar), radar warnings on you, radar on/off, jamming.", 76);
 			page = Part("Map page errors", "Errors inside the map page, also from a phone, so problems on another device can be found.", 75);
-			settingsAtStart = Part("Settings at the start", "Your map settings (FILTER, DISPLAY) when a flight starts, so what you saw can be repeated.", 74);
+			settingsAtStart = Part("Settings at the start", "Your map settings when a flight starts, so what you saw can be repeated.", 74);
 			on.SettingChanged += (_, __) =>
 			{
 				if (on.Value) { showInfo = true; justSwitchedOn = true; }

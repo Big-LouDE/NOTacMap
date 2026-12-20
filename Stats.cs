@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace NOTacMap
 {
-	// Stats for the STATS panel on the map: this life (one aircraft), this round (one mission, until Victory or Defeat), all time
+	// What MENU > Stats on the map shows: this life (one aircraft), this round (one mission, until Victory or Defeat), all time
 	// (a file, singleplayer and multiplayer apart). Read from the same two messages the game uses for its own kill text and
 	// kill feed: the kill credit the server sends only to you (MessageManager TargetCreditMessage) and the kill feed every PC gets
 	// (MessageManager RpcKillMessage: who did the most damage, what died). The game has no events for them, so a Harmony

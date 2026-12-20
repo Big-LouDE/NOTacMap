@@ -5,25 +5,26 @@ A live second-screen map for [Nuclear Option](https://store.steampowered.com/app
 ## Features
 
 - Opens in your browser when the game starts (can be turned off), and closes itself when the game does if the browser allows it. Double-click the map for fullscreen
-- Live position, tracked units, airbases and waypoints, with an icon per unit type and a legend. Units are matched by name, mods included, and anything unknown gets a fallback shape. Icons rotate for your aircraft, helicopter, missiles and bombs
-- Teammates, AI/structures and enemies each get their own color, and every map color is editable under DISPLAY, from a honeycomb palette or with RGB and hex values
+- Live position, tracked units, airbases and waypoints, with an icon per unit type (the ? in the menu lists them). Units are matched by name, mods included, and anything unknown gets a fallback shape. Icons rotate for your aircraft, helicopter, missiles and bombs
+- Teammates, AI/structures and enemies each get their own color, and every map color is editable under MENU > Style, from a honeycomb palette or with RGB and hex values
 - Incoming-missile warnings with speed and ETA, from the same RWR detection as the cockpit. Friendly missiles in flight are shown for everyone, labeled with the pilot
 - Marked targets get an amber reticle, which turns into a spinning "LOST" marker if you lose contact
 - Missile locks show as a pink line and ring. With several missiles out, the closest one gets the label and the rest are small rings (+N). If a missile loses its lock on an aircraft, a ring shows where it was and the line snaps
 - Weapon range ring: a circle at your weapon's base range that turns into a cone along your heading once you mark a target. The range matches the cockpit HUD. When a marked target is inside the cone the map tells you: a tinted cone, closing brackets, arrows to turn and the distance still to go
 - Mission objectives like on the game's own map, with a circle, the game's icon and what to do there
-- FILTER presets, including a Combat view that reads your weapons and shows only what they can hit. The AI of your own side can be hidden separately (My side). Distance rings and a scale bar. Units in meters or feet, or following the game
+- Presets, including a Combat view that reads your weapons and shows only what they can hit. The AI of your own side can be hidden separately (Friendly AI). Distance rings and a scale bar. Units in meters or feet, or following the game
 - Who fired at you (ATTACKER, kept for 30 seconds after the missile is gone), jamming like the game's own map (JAMMED, the line to the jammer, YOUR JAMMER ON, RADAR DESTROYED) and a JAMMING tag on what your own jammer is on, an info card on tap or hover, and LAST POSITION where you crashed, were shot down or ejected
 - Nuclear blast radius from the game's own numbers, and for unguided bombs the impact point, meant to match the cockpit's pipper, with a ring for the blast
-- The map can turn so that your heading is up. Under DISPLAY the icons can be the game's own, and the sea follows the coast in the Water color and carries on past the map's edge
+- The map can turn so that your heading is up. The icons can be the game's own, and the sea follows the coast in the Water color and carries on past the map's edge
 - Fair play: one switch that hides what your cockpit doesn't show you
 - Your radar: a thin violet outline of your radar's range from the game, a cone or a circle, that lights up each time your radar really scans. Aircraft your radar just found get a line and DETECTED for a few scans, then a bracket, and enemy radars on you show as the game's own warning lines
-- STATS: this life, this round and all time, with kills, assists, deaths, K/D per plane and what your sensors found. It opens by itself when a round ends and with the game's scoreboard (Esc)
+- Stats: this life, this round and all time, with kills, assists, deaths, K/D per plane and what your sensors found. It opens by itself when a round ends and with the game's scoreboard (Esc)
 - Map keys for flying without the mouse: Combat or All, zoom in and zoom out on any key, or on a joystick, HOTAS or gamepad button (F1 > NOTacMap > Keys). On a PlayStation controller touchpad swipes work too, with Raw Input picked as the input method in the game's control options
-- Measuring tool: press on a unit and drag for bearing and range to the pointer. Over an aircraft it reads like a BRAA call, with altitude and aspect (hot, flank, beam, drag). It fades out after you let go, or stays until you tap again (DISPLAY)
-- A MENU button at the top right holds fullscreen, rotate (for a phone or tablet) and devices. An optional pulse (off by default) lights the screen edge once when a missile starts coming at you
-- Runway approach lines, and fading trails behind moving units. FILTER picks which kinds of trails show, and the grid can be switched off too
-- FILTER and DISPLAY (top right) control what's shown, how it looks, and the colors. A dark outline on text keeps labels readable over the terrain (switch it off in DISPLAY). Tap the legend to open or close it, and the Help button next to it explains the symbols and the settings
+- Measuring tool: press on a unit and drag for bearing and range to the pointer. Over an aircraft it reads like a BRAA call, with altitude and aspect (hot, flank, beam, drag). It fades out after you let go, or stays until you tap again
+- Map looks: Night colors the ground by height, Low flying shows in brown what is higher than you, both with height lines. Switched with the MAP LOOK button or a key, the heights are measured in the game the first time on a map
+- Keys or HOTAS buttons for Combat / All, zoom, the map look, center and north up. An optional pulse (off by default) lights the screen edge once when a missile starts coming at you
+- Runway approach lines, and fading trails behind moving units. You pick which kinds of trails show, and the grid can be switched off too
+- MENU (top right) has every setting, sorted by topic, with a search. CENTER, NORTH UP and MAP LOOK sit at the bottom right. A dark outline on text keeps labels readable over the terrain. The ? in the menu explains the symbols and the settings
 - The background map comes from the game's own pictures of the map, so any map works. Pan, zoom out to the whole map, and a button to recenter on you
 - Optional LAN mode to open the map on a phone or tablet on your home network. Off by default, touch works. An experimental secure link (HTTPS) lets the phone keep its screen on
 - Light on frame rate: redraws slowly when idle, speeds up when you pan or zoom, and sleeps while the tab is hidden
@@ -36,7 +37,7 @@ Sharing marked targets between teammates who both have the mod. The game doesn't
 
 ## How it works
 
-The plugin (`NOTacMap.dll`) runs inside the game and starts a local HTTP server (`http://127.0.0.1:8123/` by default). Only this PC can reach it, unless you turn on LAN access (see Phone or tablet). It only reads data your client already has, and never asks the game server for anything extra or sends networked commands. For STATS it hooks the game's own kill messages with HarmonyX, read-only: it copies their values and the game's code runs unchanged. Marked targets and locks only show what the game's own tracker knows. Other websites can't read it or change your settings. The page (`web/index.html`) is a single HTML/JS file that connects over Server-Sent Events and draws on a canvas.
+The plugin (`NOTacMap.dll`) runs inside the game and starts a local HTTP server (`http://127.0.0.1:8123/` by default). Only this PC can reach it, unless you turn on LAN access (see Phone or tablet). It only reads data your client already has, and never asks the game server for anything extra or sends networked commands. For the stats it hooks the game's own kill messages with HarmonyX, read-only: it copies their values and the game's code runs unchanged. Marked targets and locks only show what the game's own tracker knows. Other websites can't read it or change your settings. The page (`web/index.html`) is a single HTML/JS file that connects over Server-Sent Events and draws on a canvas.
 
 ## Installation
 
@@ -62,9 +63,9 @@ Off by default. To open the map on another device on your home network:
 
 "Remember my choice" is ticked by default, so you are only asked the first time. Untick it if you want to be asked every time.
 
-Once access from other devices is on, it stays on after a restart until you switch it off. Picking "On this PC" does not turn it off. The DEVICES button (top right) has the switch and the setting for what the page does when it opens. The QR code and the link stay hidden until you press "Show QR code and link", and hide again after 2 minutes. While the PC tab is on that screen it draws no map and keeps no connection open. You can also set `Server > AllowLan` in the config; the switch keeps that value in step.
+Once access from other devices is on, it stays on after a restart until you switch it off. Picking "On this PC" does not turn it off. MENU > Device > Open on a phone or tablet has the switch and the setting for what the page does when it opens. The QR code and the link stay hidden until you press "Show QR code and link", and hide again after 2 minutes. While the PC tab is on that screen it draws no map and keeps no connection open. You can also set `Server > AllowLan` in the config; the switch keeps that value in step.
 
-Only devices on a private network address (192.168.x.x, 10.x.x.x, 172.16 to 31.x.x or 169.254.x.x) are accepted, and they need the secret in the link. The New link button in DEVICES makes a new link and cuts off every device that has the old one. Deleting `LanToken` from the config and restarting the game does the same. Switching access off and on again keeps the same link.
+Only devices on a private network address (192.168.x.x, 10.x.x.x, 172.16 to 31.x.x or 169.254.x.x) are accepted, and they need the secret in the link. The New link button there makes a new link and cuts off every device that has the old one. Deleting `LanToken` from the config and restarting the game does the same. Switching access off and on again keeps the same link.
 
 Anyone who has the link can see your map, and the normal connection isn't encrypted, so use it at home and not on public wifi. Don't forward the port (router port forwarding, WSL2 or `netsh portproxy`, a reverse proxy): anything forwarded to this PC looks like it comes from the PC itself and needs no secret. Saving settings only works from the PC, so a phone keeps its own display settings.
 
@@ -72,7 +73,7 @@ If Windows won't let the game listen on the network, the page and the log say so
 
 **Keeping the screen on.** A web page may only keep a screen awake over HTTPS, and the normal link is plain HTTP on your home network. So on the normal link, set a longer screen timeout on the phone. On Android you can also turn on "Stay awake" in the developer options, which keeps the screen on while it charges. On an iPhone, set Auto-Lock to Never.
 
-**Secure link (experimental).** DEVICES has a "Secure link (HTTPS)" switch, and so has the screen you get after picking "On another device". It starts a second address on a second port (8124) with a certificate the plugin makes itself, and the page on that link keeps the phone's screen on. With `HttpsOnly` set to true in the config, other devices have to use the secure link and the plain link refuses them. This PC is not affected.
+**Secure link (experimental).** That page has a "Secure link (HTTPS)" switch, and so has the screen you get after picking "On another device". It starts a second address on a second port (8124) with a certificate the plugin makes itself, and the page on that link keeps the phone's screen on. With `HttpsOnly` set to true in the config, other devices have to use the secure link and the plain link refuses them. This PC is not affected.
 
 The phone's browser warns that it cannot check the certificate, because the plugin makes it itself. The link is still encrypted. Only tap through on a link you got from your own PC. As far as I know, Chrome and Samsung Internet on Android don't show a certificate fingerprint, so there is nothing to compare on the phone. You will probably see the warning again later.
 
@@ -80,7 +81,7 @@ The certificate and its private key are in `BepInEx/cache/https-cert.pfx` on you
 
 ## Configuration
 
-All settings are on screen. **FILTER** covers presets, unit types, weapon categories, overlays, and trails. **DISPLAY** covers what the map shows beyond the units (jamming, who fired, blast rings and so on), text size, redraw rate, pilot names, the red HUD (night vision), and colors. Hold the mouse over a switch, or touch and hold it on a phone, and a short note says what it does. Both save to `settings.json` next to the plugin. Heads up if you stream: teammates' real Steam names are shown on the map by default. Untick "Use real names instead of callsigns" in DISPLAY and they get random callsigns instead.
+All settings are on screen, under MENU: Units, Map, Flying, Warnings, Style, Keys, Device and Stats, with a search at the top. Hold the mouse over a switch, or touch and hold it on a phone, and a short note says what it does. Everything is saved to `settings.json` next to the plugin. Heads up if you stream: teammates' real Steam names are shown on the map by default. Switch off Real names under MENU > Units and they get random callsigns instead.
 
 A few things live in the BepInEx config instead, `BepInEx/config/com.bigloude.notacmap.cfg` (or press F1 if you have the BepInEx Configuration Manager): the port, the update rate, opening the page automatically, access from other devices, the secure link (`HttpsEnabled`, `HttpsPort` and `HttpsOnly`), the map keys (F1 > NOTacMap > Keys, press Set and then the key or button) and the flight log. Each entry has a plain description.
 
@@ -92,7 +93,7 @@ A few things live in the BepInEx config instead, `BepInEx/config/com.bigloude.no
 
 **The page loads but says "disconnected, retrying".** The game closed, or it is still starting up. The page connects by itself as soon as the game is back.
 
-**The phone can't open the link.** Both devices need to be on the same wifi, and the access switch under DEVICES has to be on. If Windows asks about the firewall, allow it on private networks. The link changes when the PC changes network, and "New link" cuts off the old one, so open DEVICES and scan the current code again.
+**The phone can't open the link.** Both devices need to be on the same wifi, and the access switch under MENU > Device has to be on. If Windows asks about the firewall, allow it on private networks. The link changes when the PC changes network, and "New link" cuts off the old one, so open it again and scan the current code.
 
 **Where is the log?** In `BepInEx/LogOutput.log` in the game folder. The lines with NOTacMap say what the mod is doing and why a request was turned away. It never contains your phone link.
 
@@ -113,9 +114,9 @@ Claude helped out here and there while I was building this, mostly to make sense
 - [BepInEx](https://github.com/BepInEx/BepInEx) (LGPL-2.1): mod loader
 - [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT): JSON serialization
 - [Mirage](https://github.com/MirageNet/Mirage) (MIT): referenced read-only against the game's own networking types, not redistributed
-- [HarmonyX](https://github.com/BepInEx/HarmonyX) (MIT): comes with BepInEx, used to read the game's kill messages for STATS, not redistributed
+- [HarmonyX](https://github.com/BepInEx/HarmonyX) (MIT): comes with BepInEx, used to read the game's kill messages for the stats, not redistributed
 
-No in-game assets are bundled. The background map is captured from the game's own terrain texture on your machine each time the plugin loads, and the game's own icons (DISPLAY > Icons > Game) are read from the running game. Neither is ever stored.
+No in-game assets are bundled. The background map is captured from the game's own terrain texture on your machine each time the plugin loads, and the game's own icons (MENU > Map > Unit icons: Game) are read from the running game. Neither is ever stored.
 
 ## License
 

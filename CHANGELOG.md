@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+Added
+- Map looks, on the new MAP LOOK button at the bottom right or a key. Night is dark and colored by height, Low flying shows in brown what is higher than you and in olive what is less than 150 m below you, and follows you as you climb. Both have light and shadow and height lines. The mod measures the ground the first time on a map, which takes a few seconds. It's one point every 80 to 160 m, so a single tower or a thin peak can be missing
+- Keys or HOTAS buttons for the map look, center on you and north up / heading up, next to Combat / All and zoom (MENU > Keys)
+- Stats with the game's scoreboard (Esc) are a short card now, with a button for everything. After a round the full card shows VICTORY or DEFEAT at the top and stays until you close it
+
+Changed
+- One MENU instead of FILTER, DISPLAY, DEVICES, STATS and the old menu row. The settings are sorted into Units, Map, Flying, Warnings, Style, Keys, Device and Stats, with a search at the top. Lists are folded with one switch for the whole list where that makes sense, and say how much of them is on
+- CENTER, NORTH UP and MAP LOOK sit together at the bottom right
+- The legend left the map. The ? at the top of the menu lists the symbols, next to the help
+- Colors are tiles in MENU > Style, and the picker opens right there, with the standard color next to yours
+
 ## 1.5.0
 
 Added
