@@ -74,7 +74,7 @@ namespace NOTacMap
 		private string refusedAddress; // an address Windows turned down, not tried again until the address changes
 		private volatile RequestGuard guard;
 		private volatile bool httpsOnly;   // HttpsOnly in the config: while HTTPS runs, other devices may only use it
-		private volatile bool httpsWanted;  // HTTPS is switched on in DEVICES. It only runs while LAN access runs.
+		private volatile bool httpsWanted;  // HTTPS is switched on in MENU > Device. It only runs while LAN access runs.
 		private int httpsPort;
 		private volatile IDisposable front; // the TLS front (see TlsFront), null while HTTPS is off or still starting
 		private volatile bool httpsStarting;
@@ -109,11 +109,11 @@ namespace NOTacMap
 			get { return lanToken != null; }
 		}
 
-		// Set by the plugin. Switches LAN access on or off for the page's switch in DISPLAY.
+		// Set by the plugin. Switches LAN access on or off for the page's switch in the menu.
 		// Returns null when it worked, or a short message for the user when it didn't.
 		public Func<bool, string> LanSwitch;
 
-		// Set by the plugin. The map buttons (DISPLAY > Keys): ControlsState gives the current state as json, ControlsCommand
+		// Set by the plugin. The map buttons (MENU > Keys): ControlsState gives the current state as json, ControlsCommand
 		// takes ("learn" | "clear" | "cancel", action name) and returns null when it worked, or a short message for the user.
 		private readonly HashSet<string> devicesSeen = new HashSet<string>();
 		public Func<string> ControlsState;
@@ -135,7 +135,7 @@ namespace NOTacMap
 		// Gives back what stops it, throws when it can't start.
 		public Func<string, int, int, IDisposable> HttpsFrontStart;
 
-		// Set by the plugin. Switches HTTPS on or off for the page's DEVICES panel. Same result convention as LanSwitch.
+		// Set by the plugin. Switches HTTPS on or off for the page's menu. Same result convention as LanSwitch.
 		public Func<bool, string> HttpsSwitch;
 
 		// Set by the plugin when it has made the certificate: its SHA-256 as hex pairs, shown on the page of this PC only.
@@ -894,6 +894,29 @@ namespace NOTacMap
 					context.Response.Headers.Add("Cache-Control", "no-store");
 					context.Response.ContentLength64 = gamePng.Length;
 					context.Response.OutputStream.Write(gamePng, 0, gamePng.Length);
+					context.Response.Close();
+					return;
+				}
+
+				if (path == "/mapheight")
+				{
+					// The measured heights of the current map (see HeightMap). 202 with the percentage while they are not ready yet.
+					byte[] packed = HeightMap.Get(out int percent);
+					context.Response.Headers.Add("Cache-Control", "no-store");
+					if (packed == null)
+					{
+						byte[] state = Encoding.UTF8.GetBytes("{\"percent\":" + percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+						context.Response.StatusCode = 202;
+						context.Response.ContentType = "application/json";
+						context.Response.ContentLength64 = state.Length;
+						context.Response.OutputStream.Write(state, 0, state.Length);
+						context.Response.Close();
+						return;
+					}
+					context.Response.ContentType = "application/octet-stream";
+					context.Response.AddHeader("Content-Encoding", "gzip");
+					context.Response.ContentLength64 = packed.Length;
+					context.Response.OutputStream.Write(packed, 0, packed.Length);
 					context.Response.Close();
 					return;
 				}

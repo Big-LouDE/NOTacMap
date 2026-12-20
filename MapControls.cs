@@ -8,19 +8,19 @@ using UnityEngine;
 
 namespace NOTacMap
 {
-	// The map's own controls: Combat or All, zoom in, zoom out. Each can be a keyboard key or a button on any controller the
-	// game knows (HOTAS, gamepad), read through the game's own input library (Rewired), so no tool like JoyToKey is needed.
-	// The map page sets them: DISPLAY > Keys > Set, then you press the key or button you want. Presses are counted, and the
+	// The map's own controls: Combat or All, zoom, the map look, center, north up. Each can be a keyboard key or a button on any
+	// controller the game knows (HOTAS, gamepad), read through the game's own input library (Rewired), so no tool like JoyToKey is needed.
+	// The map page sets them: MENU > Keys > Set, then you press the key or button you want. Presses are counted, and the
 	// counts go out with every snapshot (see Plugin).
 	internal sealed class MapControls
 	{
-		internal static readonly string[] Actions = { "combat", "zoomIn", "zoomOut" };
-		private static readonly string[] ActionNames = { "Combat or All", "Zoom in", "Zoom out" };
+		internal static readonly string[] Actions = { "combat", "zoomIn", "zoomOut", "look", "center", "north" };
+		private static readonly string[] ActionNames = { "Switch Combat / All", "Zoom in", "Zoom out", "Change the map look", "Center on you", "North up / heading up" };
 		private const float LearnSeconds = 15f;
 
-		private readonly ConfigEntry<KeyboardShortcut>[] keys = new ConfigEntry<KeyboardShortcut>[3];
-		private readonly ConfigEntry<string>[] buttons = new ConfigEntry<string>[3];
-		private readonly int[] presses = new int[3];
+		private readonly ConfigEntry<KeyboardShortcut>[] keys = new ConfigEntry<KeyboardShortcut>[Actions.Length];
+		private readonly ConfigEntry<string>[] buttons = new ConfigEntry<string>[Actions.Length];
+		private readonly int[] presses = new int[Actions.Length];
 		private readonly ConfigFile config;
 
 		// Written by the web server thread, picked up in Update on the main thread.
@@ -35,18 +35,21 @@ namespace NOTacMap
 		internal MapControls(ConfigFile config)
 		{
 			this.config = config;
-			const string keyNote = " Set it here with F1 > NOTacMap > Keys > Set, or on the map with DISPLAY > Keys > Set. Pick one the game does not use. Nothing happens while you type in the chat. Every map that has DISPLAY > Follow the keys on reacts.";
+			const string keyNote = " Set it here with F1 > NOTacMap > Keys > Set, or on the map with MENU > Keys > Set. Pick one the game does not use. Nothing happens while you type in the chat. Every map that has MENU > Keys > This device follows the keys on reacts.";
 			// The keyboard keys stay in the file (and can be typed there), but F1 shows one row per action instead, drawn below.
 			var hidden = new ConfigurationManagerAttributes { Browsable = false };
 			keys[0] = config.Bind("Keys", "CombatOrAll", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that switches the map between your Combat view and All. From any other preset it goes to the Combat view you used last." + keyNote, null, hidden));
 			keys[1] = config.Bind("Keys", "ZoomIn", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that zooms the map in one step." + keyNote, null, hidden));
 			keys[2] = config.Bind("Keys", "ZoomOut", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that zooms the map out one step." + keyNote, null, hidden));
+			keys[3] = config.Bind("Keys", "MapLook", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that changes the map look: Normal, Night, Low flying." + keyNote, null, hidden));
+			keys[4] = config.Bind("Keys", "Center", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that centers the map on you again." + keyNote, null, hidden));
+			keys[5] = config.Bind("Keys", "NorthUp", KeyboardShortcut.Empty, new ConfigDescription("Keyboard key that switches between north up and your heading up." + keyNote, null, hidden));
 			const string buttonNote = " A key, or a button on a joystick, HOTAS or gamepad. Press Set, then the key or button. Esc cancels.";
-			for (int a = 0; a < 3; a++)
+			for (int a = 0; a < Actions.Length; a++)
 			{
 				int i = a;
-				var row = new ConfigurationManagerAttributes { DispName = ActionNames[i], Order = 3 - i, HideDefaultButton = true, CustomDrawer = _ => DrawRow(i) };
-				string[] entry = { "CombatOrAllButton", "ZoomInButton", "ZoomOutButton" };
+				var row = new ConfigurationManagerAttributes { DispName = ActionNames[i], Order = Actions.Length - i, HideDefaultButton = true, CustomDrawer = _ => DrawRow(i) };
+				string[] entry = { "CombatOrAllButton", "ZoomInButton", "ZoomOutButton", "MapLookButton", "CenterButton", "NorthUpButton" };
 				buttons[i] = config.Bind("Keys", entry[i], "", new ConfigDescription(ActionNames[i] + "." + buttonNote + " The controller button is stored here; empty means none.", null, row));
 			}
 			BuildState();
@@ -54,11 +57,11 @@ namespace NOTacMap
 
 		internal KeyPresses Presses()
 		{
-			if (presses[0] + presses[1] + presses[2] == 0)
+			if (Array.TrueForAll(presses, n => n == 0))
 			{
 				return null;
 			}
-			return new KeyPresses { combat = presses[0], zoomIn = presses[1], zoomOut = presses[2] };
+			return new KeyPresses { combat = presses[0], zoomIn = presses[1], zoomOut = presses[2], look = presses[3], center = presses[4], north = presses[5] };
 		}
 
 		// Web server thread.
@@ -115,7 +118,7 @@ namespace NOTacMap
 			{
 				return;
 			}
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < Actions.Length; i++)
 			{
 				if (keys[i].Value.IsDown() || ButtonDown(buttons[i].Value))
 				{
@@ -340,7 +343,7 @@ namespace NOTacMap
 			sb.Append(",\"seconds\":").Append(((int)LearnSeconds).ToString(CultureInfo.InvariantCulture));
 			if (lastResult != null) sb.Append(",\"result\":").Append(Newtonsoft.Json.JsonConvert.ToString(lastResult));
 			sb.Append(",\"controls\":[");
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < Actions.Length; i++)
 			{
 				if (i > 0) sb.Append(',');
 				KeyboardShortcut k = keys[i].Value;

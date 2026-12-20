@@ -216,6 +216,9 @@ namespace NOTacMap
 		public int combat;
 		public int zoomIn;
 		public int zoomOut;
+		public int look;
+		public int center;
+		public int north;
 	}
 
 	internal static class SnapshotBuilder

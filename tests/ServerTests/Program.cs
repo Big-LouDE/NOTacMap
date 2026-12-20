@@ -40,6 +40,11 @@ namespace NOTacMap
             return key == Without ? 2 : 0;
         }
     }
+    internal static class HeightMap
+    {
+        public static byte[] Packed = null;
+        public static byte[] Get(out int percent) { percent = 42; return Packed; }
+    }
     internal static class MapImageCapture
     {
         public static byte[] Png = null;
@@ -1000,6 +1005,12 @@ internal static class Program
             // the game's own map picture: only there when the terrain picture has holes
             r = await Send("GET", H + "/mapgame.png");
             Check("H /mapgame.png is a 404 when the terrain picture is whole", (int)r.StatusCode == 404);
+            r = await Send("GET", H + "/mapheight");
+            Check("H /mapheight says 202 and how far it is while the heights are not ready", (int)r.StatusCode == 202 && (int)Newtonsoft.Json.Linq.JObject.Parse(await r.Content.ReadAsStringAsync())["percent"] == 42);
+            HeightMap.Packed = new byte[] { 31, 139, 8, 0 };
+            r = await Send("GET", H + "/mapheight");
+            Check("H /mapheight gives the packed heights, marked as gzip", (int)r.StatusCode == 200 && r.Content.Headers.ContentEncoding.Contains("gzip") && (await r.Content.ReadAsByteArrayAsync()).Length == 4);
+            HeightMap.Packed = null;
             MapImageCapture.GamePng = new byte[] { 7, 7, 1 };
             r = await Send("GET", H + "/mapgame.png");
             byte[] gameBytes = await r.Content.ReadAsByteArrayAsync();

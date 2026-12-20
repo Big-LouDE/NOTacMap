@@ -45,7 +45,7 @@ namespace NOTacMap
 		private ConfigEntry<bool> httpsOnly;
 		private ConfigEntry<string> lanAddress;
 		private ConfigEntry<string> lanToken;
-		// The map's keys and controller buttons (DISPLAY > Keys). Their press counts go out with every snapshot and the page acts
+		// The map's keys and controller buttons (MENU > Keys). Their press counts go out with every snapshot and the page acts
 		// on the difference, so a press is not lost when a snapshot is skipped, and every open map sees the same presses.
 		private MapControls controls;
 		private MapServer server;
@@ -154,7 +154,7 @@ namespace NOTacMap
 				"Open the map page in your default browser each time the game starts. Turn it off if you would rather open the page yourself, for example in a browser window you keep pinned on the second monitor.");
 
 			allowLan = Config.Bind("Server", "AllowLan", false,
-				"Let other devices on your home network (a phone or tablet) open the map. Off by default. The map page switches this for you (the DEVICES button, or the question when the page opens) and keeps this value in step. If you set it here yourself, it takes effect the next time the game starts. Anyone on your network who has the link can see the map, so only turn it on on a network you trust.");
+				"Let other devices on your home network (a phone or tablet) open the map. Off by default. The map page switches this for you (MENU > Device, or the question when the page opens) and keeps this value in step. If you set it here yourself, it takes effect the next time the game starts. Anyone on your network who has the link can see the map, so only turn it on on a network you trust.");
 			lanAddress = Config.Bind("Server", "LanAddress", "",
 				"The network address of this PC that other devices should use. Leave it empty and the plugin finds your private address (192.168.x.x, 10.x.x.x, 172.16 to 31.x.x or 169.254.x.x) and follows it if it changes. Only set it if you are on several networks and the wrong one is picked.");
 			// Browsable = false keeps the secret out of the F1 Configuration Manager window, where it
@@ -251,8 +251,8 @@ namespace NOTacMap
 			if (server.LanActive)
 			{
 				// The link itself holds the secret, so it isn't logged. The page
-				// shows it under DEVICES, on this PC only.
-				Log.LogInfo($"NOTacMap LAN access is on. Other devices on this network can open the map with the link on the map page (DEVICES button).");
+				// shows it under MENU > Device, on this PC only.
+				Log.LogInfo($"NOTacMap LAN access is on. Other devices on this network can open the map with the link on the map page (MENU > Device).");
 			}
 
 			if (followNetwork)
@@ -317,7 +317,7 @@ namespace NOTacMap
 
 		private readonly object lanSwitchLock = new object();
 
-		// The switch in the page's DISPLAY panel (this PC only). Turns LAN access on or off
+		// The switch in the page's menu (this PC only). Turns LAN access on or off
 		// while the game runs and keeps the config in step, so the choice survives a restart.
 		// Returns null when it worked, else a message the page shows to the user.
 		private string SwitchLan(bool on)
@@ -394,7 +394,7 @@ namespace NOTacMap
 			Log.LogInfo(running ? "NOTacMap: HTTPS is running." : "NOTacMap: HTTPS is off.");
 		}
 
-		// The HTTPS switch in the page's DEVICES panel (this PC only). Turning it on only starts it, the page asks /lan until it is up.
+		// The HTTPS switch in the page's menu (this PC only). Turning it on only starts it, the page asks /lan until it is up.
 		private string SwitchHttps(bool on)
 		{
 			if (on)
@@ -476,6 +476,7 @@ namespace NOTacMap
 			FlightLog.Update(OwnRadar.Watched, server.ScreenCount, controls.Presses());
 			Stats.Update(OwnRadar.Watched);
 			ReadKeys();
+			MeasureHeights();
 
 			mapCheckTimer += Time.unscaledDeltaTime;
 			if (mapCheckTimer >= 2f)
@@ -575,6 +576,18 @@ namespace NOTacMap
 			catch (Exception ex)
 			{
 				LogOnce("reading the map keys", ex);
+			}
+		}
+
+		private void MeasureHeights()
+		{
+			try
+			{
+				HeightMap.Update();
+			}
+			catch (Exception ex)
+			{
+				LogOnce("measuring the heights", ex);
 			}
 		}
 
