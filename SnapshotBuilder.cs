@@ -333,6 +333,7 @@ namespace NOTacMap
 				{
 					return;
 				}
+				UnitIconCapture.WantObjectives();
 				objectiveOrder.Clear();
 				snapshot.objectives = new List<ObjectiveSnapshot>();
 				foreach (MissionPosition.PositionResult place in objectivePlaces)

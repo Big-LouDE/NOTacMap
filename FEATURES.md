@@ -158,7 +158,7 @@ Weapons: Air-to-air, Air-to-ground and Unlocked / other. All on.
 
 Overlays: Runway approach guides, Mission objectives, Weapon range, Grid, Distance rings and Show scale. All on except the rings.
 
-Mission objectives are the ones your side has right now, the same list the game's own map shows, with the name the mission gives them. A crosshair is something to destroy, a flag an airbase to capture, an eye something to find and a diamond a place to reach. A dashed circle is the size of the area, if it has one. Places of one objective that are close together share one marker. Objectives the mission keeps hidden are not shown.
+Mission objectives are the ones your side has right now, the same list the game's own map shows, with the name the mission gives them. Each place gets a white circle, and above it the icon from the game's own map and what to do: DESTROY, CAPTURE, FIND or GO TO. A dashed circle is the size of the area, if it has one. Places of one objective that are close together share one marker. Objectives the mission keeps hidden are not shown.
 
 Trails, in a fold: the five switches above. All on.
 

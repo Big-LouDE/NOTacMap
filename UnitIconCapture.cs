@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace NOTacMap
@@ -117,9 +118,48 @@ namespace NOTacMap
 			}
 		}
 
+		// The four pictures the game's own map uses for mission objectives. They sit in private fields of its marker, read once.
+		private static bool objectivesDone;
+
+		internal static string ObjectiveKey(string kind) => "objective:" + kind;
+
+		// Main thread, while there are objectives on the map.
+		internal static void WantObjectives()
+		{
+			if (objectivesDone || DynamicMap.i == null)
+			{
+				return;
+			}
+			objectivesDone = true;
+			const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+			try
+			{
+				object manager = typeof(DynamicMap).GetField("objectiveMarkerManager", hidden)?.GetValue(DynamicMap.i);
+				object marker = manager != null ? typeof(ObjectiveMarkerManager).GetField("markerPrefab", hidden)?.GetValue(manager) : null;
+				foreach (var pair in new[] { ("destroy", "destroyObjective"), ("capture", "captureObjective"), ("reach", "waypointObjective"), ("spot", "reconObjective") })
+				{
+					Sprite sprite = marker != null ? typeof(ObjectiveMarker).GetField(pair.Item2, hidden)?.GetValue(marker) as Sprite : null;
+					Icon icon = Capture(sprite, false, 1f);
+					lock (icons)
+					{
+						if (icon != null) icons[ObjectiveKey(pair.Item1)] = icon;
+						else without.Add(ObjectiveKey(pair.Item1));
+					}
+				}
+			}
+			catch (System.Exception ex)
+			{
+				Plugin.Log.LogWarning("NOTacMap: could not take the game's objective icons, the map shows the text only: " + ex.Message);
+			}
+		}
+
 		private static Icon Capture(UnitDefinition definition)
 		{
-			Sprite sprite = definition.mapIcon;
+			return Capture(definition.mapIcon, definition.mapOrient, definition.mapIconSize > 0f ? definition.mapIconSize : 1f);
+		}
+
+		private static Icon Capture(Sprite sprite, bool orient, float size)
+		{
 			if (sprite == null || sprite.texture == null)
 			{
 				return null;
@@ -199,8 +239,8 @@ namespace NOTacMap
 			return new Icon
 			{
 				Png = png,
-				Orient = definition.mapOrient,
-				Size = definition.mapIconSize > 0f ? definition.mapIconSize : 1f,
+				Orient = orient,
+				Size = size,
 				Sprite = sprite.name
 			};
 		}

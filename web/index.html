@@ -4052,23 +4052,16 @@ function buildLockPlan(units) {
 // Same idea for lock labels, but tries both directions around the preferred
 // spot (0, up one slot, down one slot, up two...) so a label lands close to
 // its target instead of drifting far below it.
-// Mission objectives: an open white marker around the place, so the unit or airbase in it stays readable, and the
-// mission's own name above it. Like on the game's map, places of one objective that are close together share one name.
-const OBJECTIVE_NAMES = { destroy: 'Destroy', capture: 'Capture', reach: 'Go here', spot: 'Find', other: 'Objective' };
+// Mission objectives: a white circle around the place, so the unit or airbase in it stays readable, and above it the icon
+// from the game's own map, what to do, and the mission's own name. Like on the game's map, places of one objective that are
+// close together share one name.
+const OBJECTIVE_VERBS = { destroy: 'DESTROY', capture: 'CAPTURE', reach: 'GO TO', spot: 'FIND' };
 const OBJECTIVE_MERGE_PX = 40;
-function objectiveShape(kind, sx, sy) {
-  ctx.beginPath();
-  if (kind === 'capture') {          // a flag over the airbase's square
-    ctx.rect(sx - 11, sy - 11, 22, 22);
-    ctx.moveTo(sx - 11, sy - 11); ctx.lineTo(sx - 11, sy - 25); ctx.lineTo(sx + 1, sy - 21); ctx.lineTo(sx - 11, sy - 17);
-  } else if (kind === 'destroy') {   // a crosshair
-    ctx.arc(sx, sy, 11, 0, Math.PI * 2);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(sx + dx * 8, sy + dy * 8); ctx.lineTo(sx + dx * 16, sy + dy * 16); }
-  } else if (kind === 'spot') {      // an eye
-    ctx.moveTo(sx - 15, sy); ctx.quadraticCurveTo(sx, sy - 18, sx + 15, sy); ctx.quadraticCurveTo(sx, sy + 18, sx - 15, sy);
-  } else {                           // a diamond
-    ctx.moveTo(sx, sy - 14); ctx.lineTo(sx + 14, sy); ctx.lineTo(sx, sy + 14); ctx.lineTo(sx - 14, sy); ctx.closePath();
-  }
+function objectiveText(ob) {
+  const verb = OBJECTIVE_VERBS[ob.kind] || 'OBJECTIVE';
+  const name = (ob.name || '').trim();
+  if (!name) return verb;
+  return name.toUpperCase().includes(verb) ? name : verb + ': ' + name;   // not "DESTROY: Destroy the radar"
 }
 function drawObjectives(toScreen, offScreen, from) {
   const named = [];
@@ -4093,15 +4086,20 @@ function drawObjectives(toScreen, offScreen, from) {
       continue;
     }
     named.push({ o: ob.o, sx, sy });
-    objectiveShape(ob.kind, sx, sy);
+    ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.lineWidth = 4; ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
     setFont(11, true);
-    const text = ob.name || OBJECTIVE_NAMES[ob.kind] || OBJECTIVE_NAMES.other;
-    const w = measureCached(text), h = Math.round(13 * settings.display.textScale);
-    const x = sx - w / 2, y = findClearLabelY(x, sy - (ob.kind === 'capture' ? 29 : 20) - h, w, h);
+    const text = objectiveText(ob), h = Math.round(13 * settings.display.textScale);
+    const icon = OBJECTIVE_VERBS[ob.kind] ? gameIconFor('objective:' + ob.kind) : null;
+    const iconW = icon ? h + 6 : 0, w = iconW + measureCached(text);
+    const x = sx - w / 2, y = findClearLabelY(x, sy - 18 - h, w, h);
+    if (icon) {
+      const k = (h + 3) / Math.max(icon.img.width, icon.img.height), iw = icon.img.width * k, ih = icon.img.height * k;
+      ctx.drawImage(gameIconTint(icon, '#ffffff'), x + (h + 3 - iw) / 2, y + (h - ih) / 2, iw, ih);
+    }
     ctx.fillStyle = '#ffffff';
-    drawText(text, x, y + h - 3);
+    drawText(text, x + iconW, y + h - 3);
     placedLabels.push({ x, y, w, h });
   }
 }
