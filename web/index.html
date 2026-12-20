@@ -3489,6 +3489,24 @@ function drawBackground(origin) {
   ctx.restore();
 }
 
+// The color of the grid lines in one direction: as it is while only the map is on the screen, else a gradient that fades out past
+// both edges. center is the middle of the map on the screen, half its half size in meters.
+function fadingLine(color, across, center, half, from, to, shown) {
+  const edge = half / scale, reach = oceanReach / scale;
+  if (half === Infinity || (center - edge <= from && center + edge >= to)) return color;
+  ctx.strokeStyle = color;   // the canvas gives any color back as #rrggbb or rgba(r, g, b, a)
+  const text = ctx.strokeStyle, hex = text[0] === '#';
+  const n = hex ? [1, 3, 5].map(k => parseInt(text.slice(k, k + 2), 16)) : text.match(/[\d.]+/g).map(Number);
+  const start = center - edge - reach, length = 2 * (edge + reach);
+  const g = across ? ctx.createLinearGradient(start, 0, start + length, 0) : ctx.createLinearGradient(0, start, 0, start + length);
+  for (let k = 0; k <= 6; k++) {
+    const t = k / 6, stop = `rgba(${n[0]}, ${n[1]}, ${n[2]}, ${(hex ? 1 : n[3]) * shown(t * oceanReach)})`, at = (1 - t) * reach / length;
+    g.addColorStop(at, stop);
+    g.addColorStop(1 - at, stop);
+  }
+  return g;
+}
+
 function drawGrid(originScreenX, originScreenY) {
   const majorPx = CELL / scale;
   if (majorPx < 3) return;
@@ -3506,43 +3524,46 @@ function drawGrid(originScreenX, originScreenY) {
   const startRow = Math.floor((top - originScreenY) / majorPx);
   const endRow = Math.ceil((bottom - originScreenY) / majorPx);
 
-  ctx.strokeStyle = col('--grid-major');
-  ctx.lineWidth = 1;
-  for (let i = startCol; i <= endCol; i++) {
-    const x = originScreenX + i * majorPx;
-    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-  }
-  for (let j = startRow; j <= endRow; j++) {
-    const y = originScreenY + j * majorPx;
-    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-  }
-
-  const minorPx = majorPx / 10;
-  if (minorPx >= 6) {
-    ctx.strokeStyle = col('--grid-minor');
-    for (let i = startCol * 10; i <= endCol * 10; i++) {
-      const x = originScreenX + i * minorPx;
+  // Past the edge of the map the lines fade out with the ground or the sea that is drawn there, see paintOcean.
+  const halfW = mapInfo && bgReady && oceanReach ? mapInfo.mapSizeX / 2 : Infinity, halfH = halfW === Infinity ? Infinity : mapInfo.mapSizeY / 2;
+  const shown = beyond => { const t = Math.min(1, Math.max(0, beyond) / oceanReach); return 1 - t * t * (3 - 2 * t); };
+  const lines = (color, px, meters, i0, i1, j0, j1) => {
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = fadingLine(color, false, originScreenY, halfH, top, bottom, shown);
+    for (let i = i0; i <= i1; i++) {
+      const strength = halfW === Infinity ? 1 : shown(Math.abs(i * meters) - halfW);
+      if (strength <= 0) continue;
+      const x = originScreenX + i * px;
+      ctx.globalAlpha = strength;
       ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
     }
-    for (let j = startRow * 10; j <= endRow * 10; j++) {
-      const y = originScreenY + j * minorPx;
+    ctx.strokeStyle = fadingLine(color, true, originScreenX, halfW, left, right, shown);
+    for (let j = j0; j <= j1; j++) {
+      const strength = halfH === Infinity ? 1 : shown(Math.abs(j * meters) - halfH);
+      if (strength <= 0) continue;
+      const y = originScreenY + j * px;
+      ctx.globalAlpha = strength;
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
     }
-  }
+    ctx.globalAlpha = 1;
+  };
+  lines(col('--grid-major'), majorPx, CELL, startCol, endCol, startRow, endRow);
+  if (majorPx / 10 >= 6) lines(col('--grid-minor'), majorPx / 10, CELL / 10, startCol * 10, endCol * 10, startRow * 10, endRow * 10);
 
   if (turned) { ctx.restore(); return; }   // the numbers and letters sit on the screen edges, they have no place on a turned map
   ctx.fillStyle = col('--hud-dim');
   setFont(11);
+  const onMap = (cell, half) => cell * CELL < half && (cell + 1) * CELL > -half;   // a square with some map in it
   const every = Math.ceil(24 / majorPx);   // zoomed far out the numbers would run into each other
   for (let i = startCol; i <= endCol; i++) {
     const x = originScreenX + i * majorPx;
     const majorCol = Math.floor((gridOffsetX + i * CELL) / CELL);
-    if (majorCol >= 0 && majorCol % every === 0) ctx.fillText(String(majorCol), x + 3, 12);
+    if (majorCol >= 0 && majorCol % every === 0 && onMap(i, halfW)) ctx.fillText(String(majorCol), x + 3, 12);
   }
   for (let j = startRow; j <= endRow; j++) {
     const y = originScreenY + j * majorPx;
     const majorRow = Math.floor((gridOffsetY - (-j * CELL)) / CELL);
-    if (majorRow >= 0) ctx.fillText(String.fromCharCode(65 + (majorRow % 26)), 3, y + 12);
+    if (majorRow >= 0 && onMap(j, halfH)) ctx.fillText(String.fromCharCode(65 + (majorRow % 26)), 3, y + 12);
   }
 }
 

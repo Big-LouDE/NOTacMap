@@ -42,7 +42,7 @@ The background is the game's own terrain picture, taken once per map on your mac
 
 Zoom out far enough and the whole map fits on the screen, on a phone too. An island map lies in open sea. On a map whose land runs into the edge, like Inverno Highlands, the ground fades out past the edge instead of ending in a square. That part is only color, there's nothing to see out there.
 
-The grid has a heavy line every 10 km and a thin line every 1 km once you're zoomed in far enough. Columns have numbers and rows have letters along the edge. You can switch the grid off in FILTER.
+The grid has a heavy line every 10 km and a thin line every 1 km once you're zoomed in far enough. Columns have numbers and rows have letters along the edge. You can switch the grid off in FILTER. Past the edge of the map the lines fade out.
 
 FILTER, under Overlays, also has distance rings and a scale bar. The rings are off by default. They are circles around you at 5, 10, 20 and 40 km (2, 5, 10 and 20 nautical miles in feet mode), and "Which rings" under DISPLAY, View can show just one of them. "Show scale" draws a scale bar in the bottom left that follows the zoom.
 
