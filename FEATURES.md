@@ -48,7 +48,7 @@ MENU > Map also has distance rings and a scale bar. The rings are off by default
 
 In the top right corner there's a grid reference like the one in the cockpit, for example `Hg95`. It's always for your own position, even when you've panned somewhere else. The numbers count from an offset that every map sets for itself, and the mod reads it from the game, so the reference matches the cockpit's.
 
-You are a white arrow pointing along your heading. In a helicopter you're the helicopter symbol with a short line for the heading, since a rotor cross has no nose. Under you there's a small block with speed in km/h, altitude in meters and heading in degrees.
+You are a white arrow pointing along your heading. In a helicopter you're the helicopter symbol with a short line for the heading, since a rotor cross has no nose. Under you there's a small block with speed in km/h, altitude in meters, GND (how high you are above the ground, the water or a ship below you) and heading in degrees. GND is gone while you stand on the ground.
 
 Labels try not to sit on top of each other. Things that are closer and more dangerous get their spot first, and the speed block is reserved before everything else.
 
@@ -184,7 +184,7 @@ Flight log (off by default): to help find problems, the mod can write one plain 
 
 ## Map looks
 
-MAP LOOK at the bottom right, or a key, goes through three looks. Normal is the picture from the game. Night is dark, colored by height from deep green in the valleys to pale green on the peaks, with light and shadow. Low flying colors the ground by your own altitude: brown is higher than you, olive is less than 150 m below you, and dark green is lower than that. It follows you as you climb and descend. Night and Low flying have height lines, every 400 m when zoomed out and down to every 50 m zoomed in (in feet 1000 down to 250), every fifth one stronger. A small box at the top left says what the colors mean, how far apart the lines are, and with a mouse the height of the ground under the pointer. The look is not in the menu, only on its button and its key.
+MAP LOOK at the bottom right, or a key, goes through three looks. Normal is the picture from the game. Night is dark, colored by height from deep green in the valleys to pale green on the peaks, with light and shadow. Low flying colors the ground by your own altitude: brown is higher than you, olive is less than 150 m below you (MENU > Flying, Close to the ground, sets it from 50 to 500 m), and dark green is lower than that. It follows you as you climb and descend. Night and Low flying have height lines, every 400 m when zoomed out and down to every 50 m zoomed in (in feet 1000 down to 250), every fifth one stronger. A small box at the top left says what the colors mean, how far apart the lines are, and with a mouse the height of the ground under the pointer. The look is not in the menu, only on its button and its key.
 
 The heights come from the game. The first time a page asks for them on a map, the mod measures the ground, a few milliseconds per frame for four to five seconds, and the button says "measuring" with how far it is. After that they are kept until the game closes. It measures one point every 80 to 160 m, so a single tower or a thin peak can be missing, and the lines are a bit soft. Keep looking out of the window: this is for finding a valley, not for clearing a ridge by a few meters.
 

@@ -253,6 +253,15 @@
   .st-lines tr + tr { border-top: 1px solid var(--m-line); }
   .st-more { width: 100%; margin-top: 10px; }
 
+  /* shown once to people who know the old buttons */
+  #movedNote {
+    position: absolute; z-index: 4; top: calc(56px + 6px * var(--text-scale)); right: calc(14px + env(safe-area-inset-right, 0px)); box-sizing: border-box;
+    width: min(calc(270px * var(--text-scale)), calc(var(--vw, 100vw) - 28px)); padding: 12px 14px; border: 1px solid var(--m-accent); border-radius: 8px;
+    background: var(--m-bg); color: var(--m-text); font: var(--m-font)/1.4 "Consolas", monospace;
+  }
+  #movedNote p { margin: 6px 0 0; }
+  #movedNote .act { margin-top: 10px; font: inherit; cursor: pointer; }
+
   /* what the colors of the map look mean */
   #lookKey { position: absolute; left: 14px; top: 50px; z-index: 1; background: rgba(3, 10, 5, 0.82); color: #d9ecd9; border-radius: 5px; padding: 7px 9px; font: calc(9px * var(--text-scale))/1.5 "Consolas", monospace; pointer-events: none; }
   #lookKey i { display: inline-block; width: 11px; height: 11px; border: 1px solid #8fae92; margin-right: 7px; vertical-align: -1px; }
@@ -389,6 +398,12 @@
   <button type="button" id="mapUpBtn" title="Turns the map so that north is up, or so that your heading is up">north up</button>
   <button type="button" id="lookBtn" title="Normal, Night (colors by height) or Low flying (what is higher than you)">map look<small id="lookName">Normal</small></button>
 </div>
+<div id="movedNote" role="dialog" aria-label="What moved" hidden>
+<b>The menu is new</b>
+<p>FILTER, DISPLAY, DEVICES and STATS are all behind MENU now. The symbols from the legend are behind the ? in it.</p>
+<p>New at the bottom right: MAP LOOK, with a night map and one for low flying.</p>
+<button type="button" class="act" id="movedOk">Got it</button>
+</div>
 <div id="lookKey" hidden></div>
 <div id="menu" role="dialog" aria-label="Menu" hidden>
 <div class="m-head"><input type="search" id="menuSearch" placeholder="Search, for example jam" aria-label="Search settings" autocomplete="off"><button type="button" class="m-x" data-tab-btn="help" aria-label="Help and symbols" title="Help and symbols">?</button><button type="button" class="m-x" id="menuClose" aria-label="Close">&#10005;</button></div>
@@ -498,6 +513,10 @@
 <label class="m-row" data-find="distance still to go until the target is in range flying weapon range"><span class="t">Distance still to go<small>until the target is in range</small></span><input type="checkbox" class="sw" data-group="display" data-key="cueClosing"></label>
 <label class="m-row" data-find="number of targets in range flying weapon range"><span class="t">Number of targets in range</span><input type="checkbox" class="sw" data-group="display" data-key="cueCount"></label>
 </div></div>
+</div>
+<div class="m-cap">Low flying</div>
+<div class="m-box">
+<label class="m-row" data-note="For the Low flying map look (the MAP LOOK button). Ground that is less than this far below you is olive, so you see early where it gets close. Something like 50 m fits a helicopter, 300 m a fast jet." data-find="warning height low flying map look close below"><span class="t">Close to the ground<small>olive on the Low flying map look</small></span><select id="lowMarginSelect"><option value="50">50 m (160 ft)</option><option value="100">100 m (330 ft)</option><option value="150">150 m (490 ft)</option><option value="200">200 m (660 ft)</option><option value="300">300 m (980 ft)</option><option value="500">500 m (1640 ft)</option></select></label>
 </div>
 <div class="m-cap">Bombs</div>
 <div class="m-box">
@@ -728,7 +747,7 @@
     <p>The ? at the top of the menu lists every symbol.</p>
     <p>Measure: press on a unit and drag. The line shows bearing and range to the pointer, and over an aircraft its altitude and aspect (BRAA). It fades out after you let go.</p>
     <h3>Map look</h3>
-    <p>The button at the bottom right goes through three looks. Normal: the picture from the game. Night: dark, colored by height, with height lines. Low flying: brown is higher than you, olive is less than 150 m below you.</p>
+    <p>The button at the bottom right goes through three looks. Normal: the picture from the game. Night: dark, colored by height, with height lines. Low flying: brown is higher than you, olive is less than 150 m below you (you can change that in MENU, Flying).</p>
     <p>The first time on a map the mod measures the ground, which takes a few seconds. It measures one point every 80 to 160 m, so a single tower or a thin peak can be missing. Keep looking out of the window.</p>
     <h3>Settings</h3>
     <p>MENU (top right) has everything. Search finds a switch by name. Hold the mouse over a switch, or touch and hold it, and many tell you more.</p>
@@ -1137,7 +1156,7 @@ const DEFAULT_SETTINGS = {
   // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
   mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
-  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
+  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
   overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
   // How the switches of a whole list were before it was switched off (trails, radar, range, enemyRadar, jamming).
   groups: {},
@@ -1220,6 +1239,7 @@ function syncDisplayControls() {
   if (sel) sel.value = String(settings.display.textScale);
   const fpsSel = document.getElementById('fpsSelect');
   if (fpsSel) fpsSel.value = String(settings.display.fps);
+  document.getElementById('lowMarginSelect').value = String(settings.display.lowMargin);
   const holdSel = document.getElementById('measureHoldSelect');
   if (holdSel) holdSel.value = String(settings.display.measureHold);
   const startSel = document.getElementById('startModeSelect');
@@ -1524,6 +1544,7 @@ const settingsReady = fetch('/settings').then(r => r.ok ? r.json() : null).catch
     try { loaded = JSON.parse(localStorage.getItem(LOCAL_SETTINGS_KEY)) || fromServer; } catch (e) { /* use the PC's */ }
   }
   mergeSettings(loaded);
+  if (!loaded || !loaded.display) settings.display.menuMovedSeen = true;   // new here, nothing moved for them
   if (loaded && (loaded.version || 1) < SETTINGS_VERSION) {
     settings.display.showPilotNames = true;
     settings.display.realNames = true;
@@ -2038,6 +2059,10 @@ document.getElementById('lanCopy').addEventListener('click', () =>
 document.getElementById('startCopy').addEventListener('click', () =>
   copyFrom(document.getElementById('startUrl'), document.getElementById('startCopy')));
 
+document.getElementById('lowMarginSelect').addEventListener('change', e => {
+  settings.display.lowMargin = e.target.value;
+  saveSettings();
+});
 document.getElementById('startModeSelect').addEventListener('change', e => {
   settings.display.startMode = e.target.value;
   saveSettings();
@@ -2378,6 +2403,7 @@ function setMenuTab(tab) {
   if (tab === 'keys') loadControls();
 }
 function openMenu(tab) {
+  hideMovedNote();
   closeStatsCard();
   menuEl.hidden = false;
   menuBtn.classList.add('on');
@@ -2410,6 +2436,17 @@ document.addEventListener('keydown', e => {
   const a = document.activeElement;
   if (e.key !== 'Tab' && a && a.tagName === 'BUTTON' && a.closest('.map-btns') && !a.matches(':focus-visible')) a.blur();
 }, true);
+
+// Once after the update to the new menu, for people who had the old one. A saved file without menuMovedSeen comes from before it.
+const movedNote = document.getElementById('movedNote');
+function showMovedNote() { if (!settings.display.menuMovedSeen && menuEl.hidden) movedNote.hidden = false; }
+function hideMovedNote() {
+  if (movedNote.hidden) return;
+  movedNote.hidden = true;
+  settings.display.menuMovedSeen = true;
+  saveSettings();
+}
+document.getElementById('movedOk').addEventListener('click', hideMovedNote);
 
 // The phone link has a page of its own inside Device. Leaving it hides the code again.
 function showDevices(on) {
@@ -3428,15 +3465,16 @@ const NIGHT_RAMP = [[0, 10, 26, 17], [300, 18, 40, 27], [700, 30, 58, 41], [1200
 const NIGHT_TOP = 2600;
 const LOOK_WATER = [7, 17, 29], LOOK_OUTSIDE = [3, 9, 5];
 const LOW_ABOVE = [164, 88, 36], LOW_CLOSE = [122, 112, 44], LOW_BELOW = [16, 34, 24];
-const LOW_MARGIN = 150;         // less than this many meters below you counts as close
 const LOOK_PIXELS = 2048;       // longer side of the colored picture
 const LOOK_LINES = { night: [120, 190, 130], low: [150, 150, 120] };
 const LINE_TILE = 512, LINE_TILES_KEPT = isRemoteViewer ? 48 : 80;
 let heights = null;             // { name, w, h, v (meters, rows from the north), gx, gy (slope), fw, fh, fine, shade, inland }
 let heightsBusy = false, heightsPercent = null, heightsFailed = '', heightsAskAt = 0;
-let lookCanvas = null, lookEdge = null, lookPainted = '', lookAltitude = null, lookPaintedAt = 0, lookEdgeAt = 0, lookBusy = false;
+let lookCanvas = null, lookEdge = null, lookPainted = '', lookAltitude = null, lookMargin = 0, lookPaintedAt = 0, lookEdgeAt = 0, lookBusy = false;
 const lineTiles = new Map();
 
+// Less than this many meters below you counts as close (MENU > Flying).
+function lowMargin() { return Number(settings.display.lowMargin) || 150; }
 function mapLook() { return LOOKS[settings.display.mapLook] ? settings.display.mapLook : 'normal'; }
 function setMapLook(look) {
   settings.display.mapLook = look;
@@ -3536,9 +3574,9 @@ async function paintLook(look, altitude) {
   lookBusy = true;
   try {
     const g = heights, { fw, fh, fine, shade } = g;
-    const top = NIGHT_TOP + 100, lut = new Uint8Array(top * 3);
+    const margin = lowMargin(), top = NIGHT_TOP + 100, lut = new Uint8Array(top * 3);
     for (let m = 1; m < top; m++) {
-      const c = look === 'night' ? rampColor(NIGHT_RAMP, m) : altitude === null || m <= altitude - LOW_MARGIN ? LOW_BELOW : m > altitude ? LOW_ABOVE : LOW_CLOSE;
+      const c = look === 'night' ? rampColor(NIGHT_RAMP, m) : altitude === null || m <= altitude - margin ? LOW_BELOW : m > altitude ? LOW_ABOVE : LOW_CLOSE;
       lut.set(c, m * 3);
     }
     const canvas = document.createElement('canvas');
@@ -3560,6 +3598,7 @@ async function paintLook(look, altitude) {
     lookCanvas = canvas;
     lookPainted = look;
     lookAltitude = altitude;
+    lookMargin = margin;
     lookPaintedAt = performance.now();
     if (!g.inland) lookEdge = null;
     else if (other || lookPaintedAt - lookEdgeAt > 5000) { lookEdge = edgeFade(null, canvas, null, 1).canvas; lookEdgeAt = lookPaintedAt; }
@@ -3665,7 +3704,7 @@ function updateLook() {
   if (look !== 'normal' && here && !lookBusy) {
     const now = latest && latest.player ? latest.player.y : lookAltitude;
     const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15) && performance.now() - lookPaintedAt > 700;
-    if (lookPainted !== look || climbed) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
+    if (lookPainted !== look || climbed || (look === 'low' && lookMargin !== lowMargin())) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
   }
   const ready = here && lookPainted === look;
   setText(document.getElementById('lookName'), look === 'normal' || ready ? LOOKS[look] : heightsFailed || (heightsPercent !== null && !here ? 'measuring ' + heightsPercent + ' %' : 'loading'));
@@ -3676,7 +3715,7 @@ function setText(el, text) { if (el.textContent !== text) el.textContent = text;
 
 let lookKeyShown = '';
 function showLookKey(look) {
-  const box = document.getElementById('lookKey'), state = look && look + unitsInUse();
+  const box = document.getElementById('lookKey'), state = look && look + unitsInUse() + lowMargin();
   if (state !== lookKeyShown) {
     lookKeyShown = state;
     box.hidden = !look;
@@ -3684,7 +3723,7 @@ function showLookKey(look) {
     const part = (c, t) => `<div><i style="background:${rgbStrOf(c)}"></i>${t}</div>`;
     box.innerHTML = !look ? '' : (look === 'night'
       ? `<div class="bar" style="background:linear-gradient(90deg, ${bar})"></div><div class="ends"><span>0</span><span>${fmtAltitude(NIGHT_TOP / 2)}</span><span>${fmtAltitude(NIGHT_TOP)}</span></div>`
-      : part(LOW_ABOVE, 'higher than you') + part(LOW_CLOSE, 'less than ' + fmtAltitude(LOW_MARGIN) + ' below') + part(LOW_BELOW, 'lower than that'))
+      : part(LOW_ABOVE, 'higher than you') + part(LOW_CLOSE, 'less than ' + fmtAltitude(lowMargin()) + ' below') + part(LOW_BELOW, 'lower than that'))
       + '<div id="lookLines"></div>' + (matchMedia('(hover: hover)').matches ? '<div id="lookGround"></div>' : '');
   }
   if (!look) return;
@@ -5940,6 +5979,8 @@ function playerStatBlock(sx, sy) {
     `ALT ${fmtAltitude(latest.player.y)}`, // latest.player, not origin, origin.y is undefined while panned (view center is {x,z} only)
     `HDG ${Math.round(latest.player.heading)}°`
   ];
+  // height above the ground below you, not while you stand on it (an older plugin does not send it)
+  if (latest.player.ground !== undefined && !latest.player.landed) lines.splice(2, 0, `GND ${fmtAltitude(latest.player.ground)}`);
   const textW = Math.max(...lines.map(l => ctx.measureText(l).width));
   ctx.font = prevFont;
   // Your own name label sits at sy+3 and grows with the text scale, so the
@@ -6068,6 +6109,7 @@ function startMap() {
   startScreen.hidden = true;
   if (!frameLoopRunning) { frameLoopRunning = true; scheduleFrame(); }
   connect();
+  showMovedNote();
 }
 
 function stopMap() {

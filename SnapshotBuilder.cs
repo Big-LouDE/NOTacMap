@@ -156,6 +156,7 @@ namespace NOTacMap
 		public float y;
 		public float z;
 		public float heading;
+		public float ground; // height above the ground, water or ship below you (Aircraft.radarAlt, what the cockpit's screen shows)
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool landed; // on the ground (Aircraft.IsLanded): leaving the aircraft then is no loss
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public RadarSnapshot radar; // your own radar, see OwnRadar
 	}
@@ -756,6 +757,7 @@ namespace NOTacMap
 					y = pos.y,
 					z = pos.z,
 					heading = playerAircraft.transform.eulerAngles.y,
+					ground = Round1(playerAircraft.radarAlt),
 					landed = playerAircraft.IsLanded()
 				};
 				FillPlayerJamming(playerAircraft, snapshot.player);
