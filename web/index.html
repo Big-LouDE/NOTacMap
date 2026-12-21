@@ -465,6 +465,7 @@
 </div>
 <div class="m-cap">Names and info</div>
 <div class="m-box">
+<label class="m-row" data-note="An enemy or neutral unit that nobody on your side sees anymore stays where it was last seen, as a dark shape with a thin outline. Planes and helicopters turn dark after a few seconds, ground units and ships after two minutes, buildings never. Zoom in or tap the unit to see how long ago it was seen. Off in Fair play, because the game does not show this." data-find="shadows for lost units last seen time ago units"><span class="t">Lost units as shadows<small>your side doesn't see them anymore</small></span><input type="checkbox" class="sw" data-group="display" data-key="lostShadow"></label>
 <label class="m-row" data-find="pilot names units"><span class="t">Pilot names</span><input type="checkbox" class="sw" data-group="display" data-key="showPilotNames"></label>
 <label class="m-row" data-find="real names off: callsigns instead units"><span class="t">Real names<small>off: callsigns instead</small></span><input type="checkbox" class="sw" data-group="display" data-key="realNames"></label>
 <label class="m-row" data-note="Name, type, side, and distance and bearing from you. Speed, altitude and heading for aircraft of your own side, and for enemy aircraft while your side has fresh info on them, like the game's own map tooltip." data-find="info card when you tap or hover a unit units"><span class="t">Info card<small>when you tap or hover a unit</small></span><input type="checkbox" class="sw" data-group="display" data-key="infoCard"></label>
@@ -670,6 +671,7 @@
   <div class="row"><svg viewBox="0 0 16 16"><polygon points="8,0.5 11,8 8,13.5 5,8" fill="currentColor" stroke="none"/></svg>Missile</div>
   <div class="row"><svg viewBox="0 0 16 16" style="color:#ffb020"><path d="M2,5 L2,2 L5,2"/><path d="M11,2 L14,2 L14,5"/><path d="M14,11 L14,14 L11,14"/><path d="M5,14 L2,14 L2,11"/></svg>Marked target (yours)</div>
   <div class="row"><svg viewBox="0 0 16 16"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>Pilot (ejected, hidden by default)</div>
+  <div class="row"><svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" fill="#120606" stroke-width="1"/></svg>Dark with an outline: lost, last seen here</div>
 </div>
 </div>
 <div class="m-cap">More</div>
@@ -1156,7 +1158,7 @@ const DEFAULT_SETTINGS = {
   // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
   mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
-  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
+  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lostShadow: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
   overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
   // How the switches of a whole list were before it was switched off (trails, radar, range, enemyRadar, jamming).
   groups: {},
@@ -4859,7 +4861,10 @@ function draw() {
     ctx.fillStyle = unitColor(u);
     // Buildings keep our own symbol: the game stretches a building's icon to its real footprint, which makes a blob here.
     const gameIcon = gameIconsOn() && u.baseType !== 'building' ? gameIconFor(u.type) : null;
-    if (gameIcon) drawGameIcon(ctx, gameIcon, sx, sy, unitColor(u), u.heading);
+    const shadow = isShadow(u, category);
+    // older ones get paler, down to half, but never go away
+    if (shadow) { ctx.globalAlpha = Math.max(0.5, 0.9 - u.lost / 1500); drawShadow(ctx, u, category, gameIcon, sx, sy); }
+    else if (gameIcon) drawGameIcon(ctx, gameIcon, sx, sy, unitColor(u), u.heading);
     else drawUnitIcon(ctx, category, sx, sy, 6, u.heading);
     // Label matches its icon's faction color (not a flat dim theme color)
     // so a red enemy contact reads as red everywhere, not just its icon.
@@ -4868,8 +4873,10 @@ function draw() {
     // at the same spot, so drawing both just overlaps into illegible text.
     if (!namesWithLockLabel.has(u.name)) {
       setFont(10);
-      tryDrawLabel(u.name, sx + 8, sy + 3);
+      const named = tryDrawLabel(u.name, sx + 8, sy + 3);
+      if (shadow && named && scale <= LOST_TEXT_SCALE) tryDrawLabel(fmtAgo(u.lost), sx + 8, sy + 3 + Math.round(12 * settings.display.textScale));
     }
+    ctx.globalAlpha = 1;
   });
 
   // Which locks show in full and which wait as small rings (a "+N" on the
@@ -5547,6 +5554,72 @@ function drawGameIcon(ctx, g, x, y, color, headingDeg) {
   ctx.restore();
 }
 
+// ---- Units your side lost: a dark shape with a thin outline in the color of its side, where it was last seen.
+// How long after the last sighting (seconds) it turns into a shadow. A tank won't have gone far in a minute, a plane has.
+const LOST_AFTER = { plane: 10, generic: 10, helicopter: 20 }, LOST_AFTER_GROUND = 120;
+const LOST_TEXT_SCALE = 25;   // the time shows from this zoom on (meters per pixel)
+function lostSeconds(u) {
+  if (!u.lost || settings.display.lostShadow === false || fairPlay()) return 0;
+  return u.lost;
+}
+function isShadow(u, category) {
+  const s = lostSeconds(u);
+  return s > 0 && category !== 'building' && s >= (LOST_AFTER[category] || LOST_AFTER_GROUND);
+}
+function fmtAgo(s) {
+  return s < 60 ? Math.max(5, Math.floor(s / 5) * 5) + ' s ago' : s < 3600 ? Math.floor(s / 60) + ' min ago' : Math.floor(s / 3600) + ' h ago';
+}
+const shadowIcons = new Map();   // the finished shape per icon and color, pointing up
+function shadowIcon(key, color, side, paint) {
+  let c = shadowIcons.get(key + color);
+  if (c) return c;
+  const K = 4, px = Math.ceil(side * K);
+  const make = () => { const n = document.createElement('canvas'); n.width = n.height = px; return n; };
+  const shape = make(), s = shape.getContext('2d');
+  s.translate(px / 2, px / 2); s.scale(K, K);
+  s.fillStyle = '#ffffff';
+  paint(s);
+  const tinted = (grow, fill) => {
+    const n = make(), g = n.getContext('2d');
+    for (let i = 0; i < (grow ? 16 : 1); i++) g.drawImage(shape, Math.cos(i * Math.PI / 8) * grow * K, Math.sin(i * Math.PI / 8) * grow * K);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = fill; g.fillRect(0, 0, px, px);
+    return n;
+  };
+  const ring = tinted(1, color), r = ring.getContext('2d');
+  r.globalCompositeOperation = 'destination-out'; r.drawImage(shape, 0, 0);
+  c = make();
+  const o = c.getContext('2d');
+  o.globalAlpha = 0.45; o.drawImage(tinted(2.4, '#000000'), 0, 0);
+  o.globalAlpha = 0.8; o.drawImage(tinted(0, '#0a0808'), 0, 0);
+  o.globalAlpha = 0.32; o.drawImage(tinted(0, color), 0, 0);
+  o.globalAlpha = 0.9; o.drawImage(ring, 0, 0);
+  if (shadowIcons.size > 200) shadowIcons.clear();
+  shadowIcons.set(key + color, c);
+  return c;
+}
+function drawShadow(ctx, u, category, gameIcon, x, y) {
+  let img, side, turns;
+  if (gameIcon) {
+    const k = GAME_ICON_PX * gameIcon.size / Math.max(gameIcon.img.width, gameIcon.img.height), w = gameIcon.img.width * k, h = gameIcon.img.height * k;
+    side = Math.max(w, h) + 8; turns = gameIcon.orient;
+    img = shadowIcon('game:' + u.type, unitColor(u), side, g => g.drawImage(gameIcon.img, -w / 2, -h / 2, w, h));
+  } else {
+    side = 26; turns = category === 'plane' || category === 'generic';
+    img = shadowIcon(category, unitColor(u), side, g => {
+      // our open symbols (truck, ship, helicopter, radar) get filled, or a lost tank would look like a truck
+      drawUnitIcon(g, category, 0, 0, 6.5, viewHeadingDeg);
+      if (category === 'aa') { g.strokeStyle = '#ffffff'; g.lineWidth = 3.2; drawStarburst(g, 0, 0, 5.5); g.stroke(); }
+      else if (category !== 'pilot') g.fill();
+    });
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  if (turns) ctx.rotate(relHeading(u.heading) * Math.PI / 180);
+  ctx.drawImage(img, -side / 2, -side / 2, side, side);
+  ctx.restore();
+}
+
 // The card of the tapped or hovered unit. For a unit of your own side: name, type, distance and bearing from you, altitude, heading
 // and speed. For any other side only what the game's own tooltip shows an enemy anyway (the name and the type) plus the distance and
 // bearing from you, which your map already shows.
@@ -5651,6 +5724,7 @@ function drawInfoCard(ctx, toScreen) {
     const brg = (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360;
     lines.push({ text: `${fmtDistance(Math.hypot(dx, dz))}  BRG ${String(Math.round(brg)).padStart(3, '0')}\u00b0` });
   }
+  if (lostSeconds(u)) lines.push({ text: 'LAST SEEN ' + fmtAgo(u.lost) });
   if ((own || u.fresh) && u.baseType === 'aircraft') {
     const bits = [`ALT ${fmtAltitude(u.y)}`, `HDG ${Math.round(u.heading)}\u00b0`];
     if (u.speedKmh) bits.unshift(`SPD ${fmtSpeed(u.speedKmh)}`);

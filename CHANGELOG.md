@@ -4,6 +4,7 @@
 
 Added
 - Map looks, on the new MAP LOOK button at the bottom right or a key. Night is dark and colored by height, Low flying shows in brown what is higher than you and in olive what is less than 150 m below you, and follows you as you climb. Both have light and shadow and height lines. The mod measures the ground the first time on a map, which takes a few seconds. It's one point every 80 to 160 m, so a single tower or a thin peak can be missing
+- Units your side lost turn into shadows: a dark shape with a thin outline, where they were last seen. Planes and helicopters after a few seconds, ground units and ships after two minutes, buildings never. Zoom in or tap one to see how long ago that was. MENU > Units switches it off, and Fair play hides it
 - GND under your aircraft: how high you are above the ground, the water or a ship below you. It's the same number the cockpit's screen shows
 - The Low flying look warns from 150 m, and MENU > Flying can set that from 50 m for a helicopter to 500 m
 - Keys or HOTAS buttons for the map look, center on you and north up / heading up, next to Combat / All and zoom (MENU > Keys)

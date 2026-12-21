@@ -54,6 +54,8 @@ namespace NOTacMap
 		// Not your side, and your side has fresh info on it: the game's own test (FactionHQ.IsTargetPositionAccurate, 20 m), the one
 		// its map tooltip and cockpit target screen use before they show altitude, speed and heading. Your own side is always fresh.
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool fresh;
+		// Seconds since your side last saw it, for a unit nobody on your side sees now. Missiles and buildings don't get one.
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int lost;
 
 		// Newtonsoft calls these by name: the target block only goes out for a
 		// unit that actually has a lock (targetId/targetName are covered by the
@@ -988,6 +990,8 @@ namespace NOTacMap
 						// invisible, but it keeps every number short in the JSON.
 						speedKmh = (unit is Missile || ((faction == "friendly" || fresh) && unit is Aircraft)) && unit.rb != null ? Round1(unit.rb.velocity.magnitude * 3.6f) : 0f,
 						fresh = fresh,
+						lost = !observed && faction != "friendly" && !(unit is Missile) && !(unit is Building)
+							? (int)(Time.timeSinceLevelLoad - trackingInfo.lastSpottedTime) : 0,
 						x = Round1(pos.x),
 						y = Round1(pos.y),
 						z = Round1(pos.z),
