@@ -45,6 +45,7 @@ namespace NOTacMap
 				return;
 			}
 			lastCaptured = settings;
+			LogPictureSizes(settings);
 
 			if (settings.TerrainColorMap == null)
 			{
@@ -79,6 +80,30 @@ namespace NOTacMap
 			OffsetY = settings.OffsetY;
 
 			Plugin.Log.LogInfo($"NOTacMap: captured map image '{MapName}' ({source.width}x{source.height}, MapSize={MapSizeX}x{MapSizeY}, grid offset {OffsetX},{OffsetY}, ocean depth map {(WaterPng == null ? "none" : settings.OceanDepthmap.width + "x" + settings.OceanDepthmap.height)})");
+		}
+
+		// How big the game's own picture of each map is, once per game start. To see if a sharper map is possible for all of them.
+		private static bool sizesLogged;
+		private static void LogPictureSizes(MapSettings settings)
+		{
+			if (sizesLogged) return;
+			sizesLogged = true;
+			try
+			{
+				Plugin.Log.LogInfo($"NOTacMap: map picture sizes: '{settings.name}' (this map) {SizeOf(settings.MapImage)}");
+				foreach (var map in NuclearOption.SceneLoading.MapLoader.i.Maps)
+				{
+					if (map != null) Plugin.Log.LogInfo($"NOTacMap: map picture sizes: '{map.MapName}' {SizeOf(map.MapImage)}");
+				}
+			}
+			catch (System.Exception ex)
+			{
+				Plugin.Log.LogInfo("NOTacMap: map picture sizes not available: " + ex.Message);
+			}
+		}
+		private static string SizeOf(Sprite picture)
+		{
+			return picture == null || picture.texture == null ? "no picture" : $"{picture.rect.width}x{picture.rect.height} of {picture.texture.width}x{picture.texture.height}";
 		}
 
 		// The game's map picture is 8192 x 8192 on Inverno, 70 MB as a png. Halved step by step (so thin roads do not break up) until it
