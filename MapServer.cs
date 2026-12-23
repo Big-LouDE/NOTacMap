@@ -1361,7 +1361,7 @@ namespace NOTacMap
 				}
 			}
 			return "default-src 'none'; script-src" + (scripts.Length > 0 ? scripts.ToString() : " 'none'")
-				+ "; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+				+ "; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 		}
 
 		private static void ServePage(HttpListenerContext context)

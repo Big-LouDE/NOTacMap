@@ -114,6 +114,7 @@ Claude helped out here and there while I was building this, mostly to make sense
 - [BepInEx](https://github.com/BepInEx/BepInEx) (LGPL-2.1): mod loader
 - [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT): JSON serialization
 - [Mirage](https://github.com/MirageNet/Mirage) (MIT): referenced read-only against the game's own networking types, not redistributed
+- [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono) by Carrois Type Design (SIL Open Font License 1.1): the letters on the map, cut down to the characters it needs
 - [HarmonyX](https://github.com/BepInEx/HarmonyX) (MIT): comes with BepInEx, used to read the game's kill messages for the stats, not redistributed
 
 No in-game assets are bundled. The background map is captured from the game's own terrain texture on your machine each time the plugin loads, and the game's own icons (MENU > Map > Unit icons: Game) are read from the running game. Neither is ever stored.

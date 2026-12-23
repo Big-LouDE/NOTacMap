@@ -93,6 +93,7 @@ Source: https://github.com/Big-LouDE/NOTacMap
 
 - [BepInEx](https://github.com/BepInEx/BepInEx) (LGPL-2.1): mod loader
 - [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) (MIT): JSON serialization
+- [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono) by Carrois Type Design (SIL Open Font License 1.1): the letters on the map, cut down to the characters it needs
 - [Mirage](https://github.com/MirageNet/Mirage) (MIT): referenced read-only against the game's own networking types, not redistributed
 
 No in-game assets are bundled. The background map is captured from the game's own terrain texture on your machine each time the plugin loads, and is never stored.

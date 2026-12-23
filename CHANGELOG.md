@@ -16,6 +16,7 @@ Changed
 - CENTER, NORTH UP and MAP LOOK sit together at the bottom right
 - The legend left the map. The ? at the top of the menu lists the symbols, next to the help
 - Colors are tiles in MENU > Style, and the picker opens right there, with the standard color next to yours
+- New lettering on the map, like on an instrument panel, and unit names in capitals. Pilot names stay as they are written, and the menu keeps its font. The mod brings the font along, so a phone shows the same letters as the PC
 - Icons have a thin dark edge, so a red enemy stands out on every map look. The connection status, the scale and the grid numbers are brighter
 - The browser now only runs the map page's own script, and other websites can't load anything from the map
 
