@@ -720,6 +720,8 @@ namespace NOTacMap
 				context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
 				context.Response.Headers.Add("X-Frame-Options", "DENY");
 				context.Response.Headers.Add("Referrer-Policy", "no-referrer");
+				// Another site can't load the map picture (or anything else) into its own page, not even to see whether the game runs.
+				context.Response.Headers.Add("Cross-Origin-Resource-Policy", "same-origin");
 
 				HttpListenerRequest request = context.Request;
 				string path = request.Url.AbsolutePath;
@@ -811,7 +813,7 @@ namespace NOTacMap
 
 				if (path == "/" || path == "/index.html")
 				{
-					ServeFile(context, "index.html", "text/html");
+					ServePage(context);
 					return;
 				}
 
@@ -1338,11 +1340,37 @@ namespace NOTacMap
 			Plugin.Log?.LogInfo($"NOTacMap: turned away a request from {from} (status {decision.Status}: {decision.Reason}).");
 		}
 
-		private static void ServeFile(HttpListenerContext context, string fileName, string contentType)
+		// What the map page may do: run its own script and nothing else, and talk only to this server. A script that got into the page
+		// some other way has a different hash, so the browser doesn't run it.
+		internal static string PagePolicy(string html)
 		{
-			string path = Path.Combine(Path.GetDirectoryName(typeof(MapServer).Assembly.Location), fileName);
+			// A browser hashes the script with plain line ends, whatever the file has.
+			html = html.Replace("\r\n", "\n").Replace('\r', '\n');
+			var scripts = new StringBuilder();
+			const string open = "<script>", close = "</script>";
+			using (var sha = System.Security.Cryptography.SHA256.Create())
+			{
+				int at = 0;
+				while ((at = html.IndexOf(open, at, StringComparison.Ordinal)) >= 0)
+				{
+					at += open.Length;
+					int end = html.IndexOf(close, at, StringComparison.Ordinal);
+					if (end < 0) break;
+					scripts.Append(" 'sha256-").Append(Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(html.Substring(at, end - at))))).Append('\'');
+					at = end;
+				}
+			}
+			return "default-src 'none'; script-src" + (scripts.Length > 0 ? scripts.ToString() : " 'none'")
+				+ "; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+		}
+
+		private static void ServePage(HttpListenerContext context)
+		{
+			string path = Path.Combine(Path.GetDirectoryName(typeof(MapServer).Assembly.Location), "index.html");
 			byte[] bytes = File.ReadAllBytes(path);
-			context.Response.ContentType = contentType;
+			int skip = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+			context.Response.Headers.Add("Content-Security-Policy", PagePolicy(Encoding.UTF8.GetString(bytes, skip, bytes.Length - skip)));
+			context.Response.ContentType = "text/html; charset=utf-8";
 			context.Response.ContentLength64 = bytes.Length;
 			context.Response.OutputStream.Write(bytes, 0, bytes.Length);
 			context.Response.Close();

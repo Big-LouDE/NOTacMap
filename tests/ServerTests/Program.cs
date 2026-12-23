@@ -979,6 +979,16 @@ internal static class Program
             r = await Send("POST", H + "/settings", origin: hOrigin, contentType: "application/json", body: "{\"fresh\":true}");
             Check("H a save with no file yet works", (int)r.StatusCode == 204 && File.ReadAllText(settingsFile) == "{\"fresh\":true}");
 
+            // the browser rules that go out with the page and everything else
+            r = await Send("GET", H + "/");
+            string policy = r.Headers.TryGetValues("Content-Security-Policy", out var policies) ? string.Join("", policies) : "";
+            Check("H the page goes out with its rules", policy.StartsWith("default-src 'none'; script-src 'none';") && policy.Contains("connect-src 'self'"));
+            Check("H other sites can't load anything", r.Headers.TryGetValues("Cross-Origin-Resource-Policy", out var corp) && string.Join("", corp) == "same-origin");
+            // the hash of "\nalert(1)\n", worked out with openssl
+            const string known = "script-src 'sha256-J8+4/wmqNoqVGih0Xof49bzVEIwR8aHhR5HvZK1wlzY=';";
+            Check("H the script's hash is the one a browser works out", MapServer.PagePolicy("<p></p><script>\nalert(1)\n</script>").Contains(known));
+            Check("H Windows line ends give the same hash", MapServer.PagePolicy("<p></p><script>\r\nalert(1)\r\n</script>").Contains(known));
+
             // /mapinfo is built by the serializer
             MapImageCapture.Png = new byte[] { 1, 2, 3 };
             MapImageCapture.MapSizeX = 12345.5f;

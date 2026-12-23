@@ -16,6 +16,8 @@ Changed
 - CENTER, NORTH UP and MAP LOOK sit together at the bottom right
 - The legend left the map. The ? at the top of the menu lists the symbols, next to the help
 - Colors are tiles in MENU > Style, and the picker opens right there, with the standard color next to yours
+- Icons have a thin dark edge, so a red enemy stands out on every map look. The connection status, the scale and the grid numbers are brighter
+- The browser now only runs the map page's own script, and other websites can't load anything from the map
 
 ## 1.5.0
 

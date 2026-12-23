@@ -45,10 +45,10 @@
   canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
   #status {
     position: absolute; top: 26px; left: 14px;
-    color: var(--hud-dim); font-size: calc(11px * var(--text-scale)); letter-spacing: 0.08em;
+    color: var(--hud-green); opacity: 0.85; font-size: calc(11px * var(--text-scale)); letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  #status.live { color: var(--hud-green); }
+  #status.live { opacity: 1; }
   #gridRef {
     position: absolute; bottom: 10px; right: 14px; text-align: right;
     color: var(--hud-green); font-size: calc(13px * var(--text-scale)); letter-spacing: 0.05em;
@@ -153,6 +153,7 @@
   .seg button { flex: 1 1 0; background: none; border: 0; border-radius: 4px; min-height: 32px; padding: 0 10px; white-space: nowrap; }
   .seg button.on { background: var(--m-on); color: #fff; }
   .seg button:disabled { opacity: 0.45; cursor: default; }
+  .seg button.on:disabled { opacity: 1; }
   .seg + .seg { margin-top: 6px; }
   .m-row .seg button { min-height: 28px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -173,6 +174,7 @@
   .act:disabled { opacity: 0.4; cursor: default; }
   .act.active { color: var(--m-accent); }
   #menu .note, .m-note { color: var(--m-dim); font-size: 0.92em; padding: 8px 2px 0; white-space: normal; }
+  #menu .m-row.m-note { padding: 8px 12px; }
   .m-sub { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
   .m-box.pad { padding: 10px 12px; }
   .control-set { color: var(--m-dim); font-size: 0.85em; display: block; overflow-wrap: anywhere; }
@@ -259,6 +261,7 @@
     width: min(calc(270px * var(--text-scale)), calc(var(--vw, 100vw) - 28px)); padding: 12px 14px; border: 1px solid var(--m-accent); border-radius: 8px;
     background: var(--m-bg); color: var(--m-text); font: var(--m-font)/1.4 "Consolas", monospace;
   }
+  html.short #movedNote { top: 6px; right: auto; left: calc(14px + env(safe-area-inset-left, 0px)); width: calc(var(--vw, 100vw) / 2 - 44px); padding: 8px 12px; }   /* sideways: the free half, not over the buttons or your readout */
   #movedNote p { margin: 6px 0 0; }
   #movedNote .act { margin-top: 10px; font: inherit; cursor: pointer; }
 
@@ -671,7 +674,7 @@
   <div class="row"><svg viewBox="0 0 16 16"><polygon points="8,0.5 11,8 8,13.5 5,8" fill="currentColor" stroke="none"/></svg>Missile</div>
   <div class="row"><svg viewBox="0 0 16 16" style="color:#ffb020"><path d="M2,5 L2,2 L5,2"/><path d="M11,2 L14,2 L14,5"/><path d="M14,11 L14,14 L11,14"/><path d="M5,14 L2,14 L2,11"/></svg>Marked target (yours)</div>
   <div class="row"><svg viewBox="0 0 16 16"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>Pilot (ejected, hidden by default)</div>
-  <div class="row"><svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" fill="#120606" stroke-width="1"/></svg>Dark with an outline: lost, last seen here</div>
+  <div class="row"><svg viewBox="0 0 16 16"><polygon points="8,1.5 13.5,13 8,10 2.5,13" fill="currentColor" fill-opacity="0.25" stroke-width="1"/></svg>Lost unit, last seen here</div>
 </div>
 </div>
 <div class="m-cap">More</div>
@@ -3845,19 +3848,19 @@ function drawGrid(originScreenX, originScreenY) {
   if (majorPx / 10 >= 6) lines(col('--grid-minor'), majorPx / 10, CELL / 10, startCol * 10, endCol * 10, startRow * 10, endRow * 10);
 
   if (turned) { ctx.restore(); return; }   // the numbers and letters sit on the screen edges, they have no place on a turned map
-  ctx.fillStyle = col('--hud-dim');
+  ctx.fillStyle = col('--hud-green');
   setFont(11);
   const onMap = (cell, half) => cell * CELL < half && (cell + 1) * CELL > -half;   // a square with some map in it
   const every = Math.ceil(24 / majorPx);   // zoomed far out the numbers would run into each other
   for (let i = startCol; i <= endCol; i++) {
     const x = originScreenX + i * majorPx;
     const majorCol = Math.floor((gridOffsetX + i * CELL) / CELL);
-    if (majorCol >= 0 && majorCol % every === 0 && onMap(i, halfW)) ctx.fillText(String(majorCol), x + 3, 12);
+    if (majorCol >= 0 && majorCol % every === 0 && onMap(i, halfW)) drawText(String(majorCol), x + 3, 12);
   }
   for (let j = startRow; j <= endRow; j++) {
     const y = originScreenY + j * majorPx;
     const majorRow = Math.floor((gridOffsetY - (-j * CELL)) / CELL);
-    if (majorRow >= 0 && onMap(j, halfH)) ctx.fillText(String.fromCharCode(65 + (majorRow % 26)), 3, y + 12);
+    if (majorRow >= 0 && onMap(j, halfH)) drawText(String.fromCharCode(65 + (majorRow % 26)), 3, y + 12);
   }
 }
 
@@ -4130,13 +4133,12 @@ function drawScaleBar(ctx) {
   const x = 14;
   const y = viewHeight - 18;
   ctx.save();
-  ctx.strokeStyle = col('--hud-dim');
-  ctx.lineWidth = 2;
   ctx.setLineDash([]);
   ctx.beginPath();
   ctx.moveTo(x, y - 4); ctx.lineTo(x, y); ctx.lineTo(x + px, y); ctx.lineTo(x + px, y - 4);
-  ctx.stroke();
-  ctx.fillStyle = col('--hud-dim');
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = col('--hud-green'); ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = col('--hud-green');
   setFont(10);
   drawText(label, x, y - 8);
   ctx.restore();
@@ -4272,62 +4274,39 @@ function drawHeadingTick(ctx, x, y, r, headingDeg) {
 // shape where the nose direction means something. The others are symmetric or
 // have a meaningless heading (a parked SAM site, a building), so rotating them
 // would only add jitter.
-function drawUnitIcon(ctx, category, x, y, r, headingDeg) {
+const ICON_EDGE = 'rgba(0, 0, 0, 0.8)';   // a thin dark edge around every icon, or enemy red gets lost on the orange of Low flying
+function drawUnitIcon(ctx, category, x, y, r, headingDeg, edge = true) {
   const rotates = category === 'plane' || category === 'generic';
+  // the path is there already: the edge first, then the icon in its color
+  const paint = filled => {
+    if (edge) { ctx.strokeStyle = ICON_EDGE; ctx.lineWidth = filled ? 2.6 : 3.8; ctx.stroke(); }
+    if (filled) { ctx.fill(); return; }
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.stroke();
+  };
   ctx.save();
   ctx.translate(x, y);
   if (rotates) ctx.rotate(relHeading(headingDeg) * Math.PI / 180);
+  ctx.lineJoin = 'round';
   switch (category) {
-    case 'tank':
-      drawSquare(ctx, 0, 0, r);
-      ctx.fill();
-      break;
-    case 'apc':
-      drawDiamond(ctx, 0, 0, r);
-      ctx.fill();
-      break;
-    case 'vehicle':
-      drawSquare(ctx, 0, 0, r * 0.8);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-      break;
-    case 'ship':
-      drawDiamond(ctx, 0, 0, r * 1.3);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-      break;
-    case 'helicopter':
-      drawHeliSymbol(ctx, 0, 0, r);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-      break;
-    case 'radar':
-      drawRadarSymbol(ctx, 0, 0, r);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-      break;
-    case 'aa':
-      drawStarburst(ctx, 0, 0, r);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-      break;
-    case 'building':
-      drawCircle(ctx, 0, 0, r * 0.6);
-      ctx.fill();
-      break;
+    case 'tank': drawSquare(ctx, 0, 0, r); paint(true); break;
+    case 'apc': drawDiamond(ctx, 0, 0, r); paint(true); break;
+    case 'vehicle': drawSquare(ctx, 0, 0, r * 0.8); paint(false); break;
+    case 'ship': drawDiamond(ctx, 0, 0, r * 1.3); paint(false); break;
+    case 'helicopter': drawHeliSymbol(ctx, 0, 0, r); paint(false); break;
+    case 'radar': drawRadarSymbol(ctx, 0, 0, r); paint(false); break;
+    case 'aa': drawStarburst(ctx, 0, 0, r); paint(false); break;
+    case 'building': drawCircle(ctx, 0, 0, r * 0.6); paint(true); break;
     case 'pilot':
+      if (edge) { ctx.lineWidth = 3.8; ctx.strokeStyle = ICON_EDGE; drawXMark(ctx, 0, 0, r * 0.6); }
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = ctx.fillStyle;
       drawXMark(ctx, 0, 0, r * 0.6);
       break;
     default: // 'plane' and true catch-all 'generic'
       drawChevron(ctx, 0, 0, r, viewHeadingDeg);   // the context is already turned, so no turn of its own
-      ctx.fill();
+      paint(true);
       break;
   }
   ctx.restore();
@@ -5544,12 +5523,26 @@ function gameIconTint(g, color) {
   return c;
 }
 
+// The same dark edge for the game's own icons, made once per icon.
+function gameIconEdge(g, w, h) {
+  const K = 4, px = Math.ceil((Math.max(w, h) + 8) * K), c = document.createElement('canvas');
+  c.width = c.height = px;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 16; i++) x.drawImage(g.img, px / 2 - w * K / 2 + Math.cos(i * Math.PI / 8) * 1.3 * K, px / 2 - h * K / 2 + Math.sin(i * Math.PI / 8) * 1.3 * K, w * K, h * K);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = ICON_EDGE; x.fillRect(0, 0, px, px);
+  return c;
+}
+
 function drawGameIcon(ctx, g, x, y, color, headingDeg) {
   const k = GAME_ICON_PX * g.size / Math.max(g.img.width, g.img.height);
   const w = g.img.width * k, h = g.img.height * k;
   ctx.save();
   ctx.translate(x, y);
   if (g.orient) ctx.rotate(relHeading(headingDeg) * Math.PI / 180);
+  if (!g.edge) g.edge = gameIconEdge(g, w, h);
+  const side = Math.max(w, h) + 8;
+  ctx.drawImage(g.edge, -side / 2, -side / 2, side, side);
   ctx.drawImage(gameIconTint(g, color), -w / 2, -h / 2, w, h);
   ctx.restore();
 }
@@ -5608,7 +5601,7 @@ function drawShadow(ctx, u, category, gameIcon, x, y) {
     side = 26; turns = category === 'plane' || category === 'generic';
     img = shadowIcon(category, unitColor(u), side, g => {
       // our open symbols (truck, ship, helicopter, radar) get filled, or a lost tank would look like a truck
-      drawUnitIcon(g, category, 0, 0, 6.5, viewHeadingDeg);
+      drawUnitIcon(g, category, 0, 0, 6.5, viewHeadingDeg, false);
       if (category === 'aa') { g.strokeStyle = '#ffffff'; g.lineWidth = 3.2; drawStarburst(g, 0, 0, 5.5); g.stroke(); }
       else if (category !== 'pilot') g.fill();
     });
