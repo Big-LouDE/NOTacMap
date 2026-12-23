@@ -19,6 +19,20 @@ Changed
 - New lettering on the map, like on an instrument panel, and unit names in capitals. Pilot names stay as they are written, and the menu keeps its font. The mod brings the font along, so a phone shows the same letters as the PC
 - Icons have a thin dark edge, so a red enemy stands out on every map look. The connection status, the scale and the grid numbers are brighter
 - The browser now only runs the map page's own script, and other websites can't load anything from the map
+- When the map gets no data it says NO DATA FOR and the seconds instead of LIVE, an incoming missile stops blinking and counting down, and the map connects again by itself after 15 seconds
+- Tags like JAMMED and RADAR DESTROYED are hidden together with the unit they belong to
+
+Fixed
+- Locking one unit took the name off every other unit with the same name, and several missiles at different targets with the same name showed only one lock
+- `TGT:` before the name of the target that fires first was nearly always missing
+- Map keys on the keyboard did nothing while another key or a controller button was held
+- Marks from the last mission stayed for a while when the next one was on the same map
+- The speed and altitude lines, the missile box and the tags ran into each other with X-Large text
+- The compass disappeared while you flew exactly north on a turned map
+- A map picture that didn't arrive was never asked for again, and a modded map without a picture showed the map before it
+- The weapon range could show the last weapon's range for up to a second after switching
+- A death was not counted when your aircraft was already gone by the time the game reported it
+- A short hitch when a radar sweep found many units at once
 
 ## 1.5.0
 

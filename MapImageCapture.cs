@@ -49,6 +49,15 @@ namespace NOTacMap
 
 			if (settings.TerrainColorMap == null)
 			{
+				// some modded maps: without this the page would keep showing the map before it
+				Png = null;
+				WaterPng = null;
+				GamePng = null;
+				MapSizeX = settings.MapSize.x;
+				MapSizeY = settings.MapSize.y;
+				MapName = settings.name;
+				OffsetX = settings.OffsetX;
+				OffsetY = settings.OffsetY;
 				Plugin.Log.LogWarning("NOTacMap: active MapSettings has no TerrainColorMap, no background image this session.");
 				return;
 			}

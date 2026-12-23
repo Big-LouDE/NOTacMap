@@ -116,7 +116,7 @@ namespace NOTacMap
 			string kind = Kind(type);
 
 			// you died
-			if (killedID.IsValid && (killedID.Id == myAircraftId || killedID.Id == lastAircraftId) && myAircraftId != 0)
+			if (killedID.IsValid && (killedID.Id == myAircraftId || killedID.Id == lastAircraftId) && killedID.Id != 0)
 			{
 				string by = killer == null ? "unknown (a crash or no damage)" : (killer.definition != null ? killer.definition.unitName : "unknown") + (killer.player != null && killer.player != me ? " (a player)" : "");
 				if (killer != null && killer.player == me) by = "yourself";
@@ -232,6 +232,7 @@ namespace NOTacMap
 			{
 				FlightLog.Error("updating the stats", ex);
 			}
+			if (unpublished) Publish();
 		}
 
 		private static void StartRound(GameState state)
@@ -241,6 +242,7 @@ namespace NOTacMap
 			life = new Tally();
 			lifePlane = null;
 			roundFinds.Clear(); lifeFinds.Clear(); pendingCredit.Clear();
+			lastAircraftId = 0;   // the next mission gives out the same ids again
 			roundBestLife = 0;
 			roundActive = true; roundEnded = false; result = null;
 			roundMap = null;
@@ -315,12 +317,14 @@ namespace NOTacMap
 		{
 			dirty = true;
 			if (nextSave < Time.unscaledTime) nextSave = Time.unscaledTime + 120f;
-			Publish();
+			unpublished = true;   // Update packs it once at the end of the frame: a radar sweep can find a hundred units at once
 		}
+		private static bool unpublished;
 
 		// What the page reads at /stats.
 		private static void Publish()
 		{
+			unpublished = false;
 			version++;
 			var o = new
 			{

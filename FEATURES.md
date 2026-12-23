@@ -144,7 +144,7 @@ MENU > Units has a list for trails with five switches: friendly aircraft, enemy 
 
 Everything you can set is behind MENU at the top right. On the left are the topics: Units, Map, Flying, Warnings, Style, Keys, Device and Stats. On a phone held upright the menu comes up from the bottom and the topics are two rows at its top. The search box at the top finds a switch by its name, for example "jam" for everything about jamming, from every topic at once. The ? next to it has the symbols, the help and a link to report a bug. Esc closes the menu (and first goes back from the color picker or clears the search).
 
-Lists in the menu are folded, and only one is open at a time. A folded list says how much of it is on ("3 of 5 on"). Trails, Your radar, Weapon range, Enemy radar and Jamming have one switch for the whole list: off switches everything in it off and remembers how you had it, on brings that back. Many switches have a longer note: hold the mouse over it, or touch and hold it on a phone, and the note shows.
+Lists in the menu are folded. Opening one leaves the others as they are, so nothing moves away under your finger. A folded list says how much of it is on ("3 of 5 on"). Trails, Your radar, Weapon range, Enemy radar and Jamming have one switch for the whole list: off switches everything in it off and remembers how you had it, on brings that back. Many switches have a longer note: hold the mouse over it, or touch and hold it on a phone, and the note shows.
 
 At the bottom right are three buttons that you need while flying: CENTER puts the view back on you, NORTH UP switches between north up and your heading up, and MAP LOOK goes through the map looks (Normal, Night and Low flying, see below). Everything is saved.
 

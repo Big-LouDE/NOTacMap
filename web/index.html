@@ -54,6 +54,7 @@
     text-transform: uppercase;
   }
   #status.live { opacity: 1; }
+  #status.live.old { color: #ffb020; }
   #gridRef {
     position: absolute; bottom: 10px; right: 14px; text-align: right;
     color: var(--hud-green); font-size: calc(13px * var(--text-scale)); letter-spacing: 0.05em;
@@ -160,6 +161,8 @@
   .seg button:disabled { opacity: 0.45; cursor: default; }
   .seg button.on:disabled { opacity: 1; }
   .seg + .seg { margin-top: 6px; }
+  #combatFor.off button { color: var(--m-dim); }
+  #menu #presetNote { min-height: calc(8px + 2.8em); }   /* two lines, so nothing below it moves */
   .m-row .seg button { min-height: 28px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .m-box > .tiles { padding: 8px; }
@@ -617,7 +620,7 @@
 <div class="m-row" data-find="fullscreen device"><span class="t">Fullscreen</span><button type="button" class="act" id="fullscreenBtn" hidden>Open</button></div>
 <div class="m-row" data-find="rotate the page phone and tablet, tap again for the other way device"><span class="t">Rotate the page<small>phone and tablet, tap again for the other way</small></span><button type="button" class="act" id="rotateBtn" hidden>Turn</button></div>
 <div class="m-row" data-find="open on a phone or tablet link and qr code device"><span class="t">Open on a phone or tablet<small>link and QR code</small></span><button type="button" class="act" id="devicesBtn" hidden>Devices</button></div>
-<label class="m-row" data-find="when this page opens device"><span class="t">When this page opens</span><select id="startModeSelect"><option value="ask">Ask me</option><option value="here">Show the map here</option><option value="device">Show the phone link</option></select></label>
+<label class="m-row" data-find="when this page opens device"><span class="t">When this page opens</span><select id="startModeSelect"><option value="ask">Ask me</option><option value="here">The map</option><option value="device">The phone link</option></select></label>
 </div>
 <div class="m-cap">Performance and this tab</div>
 <div class="m-box">
@@ -997,7 +1000,7 @@ let lastPlayerHeading = null;   // the heading of your aircraft, kept while you 
 
 // A small compass at the bottom left while the map is turned: the arrow points to north, the N stays upright.
 function drawCompass(ctx) {
-  if (!viewHeadingDeg) return;
+  if (settings.display.mapUp !== 'heading' || lastPlayerHeading === null) return;
   const cx = 38, cy = viewHeight - 84, r = 17;
   const rad = viewHeadingDeg * Math.PI / 180;
   const nx = -Math.sin(rad), ny = -Math.cos(rad);   // where north points on the screen
@@ -2191,6 +2194,7 @@ function combatFromLoadout(loadout, selectedOnly) {
   };
 }
 
+const PRESET_NOTES = { all: 'The standard: all unit types and missiles.', minimal: 'Only aircraft and missiles.', custom: 'The switches as you set them yourself.' };
 function updatePresetButtons(note) {
   const combat = settings.preset.mode === 'combatAll' || settings.preset.mode === 'combatSelected';
   document.querySelectorAll('[data-preset]').forEach(b => {
@@ -2198,8 +2202,8 @@ function updatePresetButtons(note) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
   });
-  document.getElementById('combatFor').hidden = !combat;
-  document.getElementById('presetNote').textContent = note || '';
+  document.getElementById('combatFor').classList.toggle('off', !combat);   // always there, so nothing below it moves
+  document.getElementById('presetNote').textContent = note || PRESET_NOTES[settings.preset.mode] || '';
   document.querySelector('[data-preset="custom"]').disabled = settings.preset.mode === 'custom' && !settings.preset.mine;
 }
 
@@ -2250,7 +2254,7 @@ function updateCombat(loadout) {
 
 document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.preset !== 'combat') setPreset(b.dataset.preset);
-  else if (document.getElementById('combatFor').hidden) setPreset(settings.preset.lastCombat || 'combatAll');
+  else if (settings.preset.mode !== 'combatAll' && settings.preset.mode !== 'combatSelected') setPreset(settings.preset.lastCombat || 'combatAll');
 }));
 // A Combat view does not come back by itself: when the page opens, the boxes you had before it are back
 // (My choice, or All if there never was one). You switch Combat on again when you want it.
@@ -2472,12 +2476,9 @@ document.getElementById('devicesBack').addEventListener('click', () => showDevic
 
 menuBody.querySelectorAll('.m-foldbtn').forEach(b => b.addEventListener('click', () => {
   const fold = b.closest('.m-fold'), open = !fold.classList.contains('open');
-  menuBody.querySelectorAll('.m-fold').forEach(f => {
-    const on = open && f === fold;
-    f.classList.toggle('open', on);
-    f.querySelector('.m-foldbtn').setAttribute('aria-expanded', on);
-  });
-  if (open) fold.scrollIntoView({ block: 'nearest' });
+  // the other lists stay as they are: closing one further up would move the row you just pressed
+  fold.classList.toggle('open', open);
+  b.setAttribute('aria-expanded', open);
 }));
 
 // The switch of a whole list. Off switches everything in it off and remembers how it was, on brings that back.
@@ -2761,6 +2762,8 @@ setMenuTab('units');
 // it only assigns when the font changes. It compares against ctx.font itself,
 // not a cached copy, so save()/restore(), a canvas resize or a direct
 // assignment elsewhere can't leave it on a stale font.
+// Distance between two lines of text, or the size of a box around text: grows with the text size like the letters do.
+function textStep(px) { return Math.round(px * settings.display.textScale); }
 function setFont(px, bold) {
   const scaled = Math.max(1, Math.round(px * settings.display.textScale));
   const font = (bold ? 'bold ' : '') + scaled + 'px NOTacMap, Consolas, monospace';
@@ -3213,6 +3216,11 @@ function loadGamePicture() {
   });
 }
 
+// The picture did not arrive (a hiccup in the Wi-Fi): try again, or the map stays without a ground.
+bgImage.onerror = () => {
+  const failed = bgImage.src;
+  setTimeout(() => { if (mapInfo && bgImage.src === failed) bgImage.src = '/mapimage.png?' + Date.now(); }, 3000);
+};
 bgImage.onload = async () => {
   const src = bgImage.src;
   const land = await loadGamePicture() || bgImage;
@@ -3267,7 +3275,7 @@ function processMapImage(land, width, height, depthMask) {
 let mapInfo = null; // {mapSizeX, mapSizeY, mapName, offsetX, offsetY} from /mapinfo
 
 function loadMapImage() {
-  fetch('/mapinfo').then(r => r.ok ? r.json() : Promise.reject())
+  fetch('/mapinfo').then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(info => {
       const isNewMap = !mapInfo || mapInfo.mapName !== info.mapName;
       mapInfo = info;
@@ -3279,12 +3287,16 @@ function loadMapImage() {
         lastPosMark = null; lastPosHadPlayer = false; lastPosPlayer = null;
         attackerMemory.clear();
         nukeMemory.clear(); nukeBlasts.length = 0;
+        heightsFailed = '';
         bgReady = false;
         scale = clampScale(scale);   // a smaller map may not zoom out as far
         bgImage.src = '/mapimage.png?' + Date.now(); // cache-bust when the map changes
       }
     })
-    .catch(() => { /* not captured yet, no mission loaded, or map has no TerrainColorMap */ });
+    .catch(status => {
+      // Not captured yet, no mission loaded, or a map without a picture. Then the picture of the map before it has to go.
+      if (status === 404 && mapInfo) { mapInfo = null; bgReady = false; }
+    });
 }
 loadMapImage();
 setInterval(loadMapImage, 5000); // notice a map change between missions
@@ -3326,10 +3338,25 @@ let lastSnapT = -1;
 // Fair play (MENU > Units): hides what the cockpit does not give you. It only changes what is drawn, the other switches keep their value.
 function fairPlay() { return settings.display.fairPlay === true; }
 
+// Everything that was remembered about units and places. The next mission has nothing to do with it, even on the same map.
+let lastMission;
+function forgetMission() {
+  lastPlayerPos = null;
+  lastPlayerHeading = null;
+  lastPosMark = null; lastPosHadPlayer = false; lastPosPlayer = null; lastPosLandedAt = null; lastPosDied = null;
+  trails.clear();
+  markedMemory.clear();
+  attackerMemory.clear();
+  nukeMemory.clear(); nukeBlasts.length = 0;
+  myLockMemory.clear(); lockLosses.clear();
+  inRangeSince.clear(); inRangeNow = new Set();
+  infoPinnedId = null; infoHoverId = null;
+  measure = null;
+  lookAltitude = null;
+}
+
 function updateTrails(snap) {
   const now = snap.t;
-  // The clock goes back when a new mission starts, and the game gives out the same ids again: what was remembered is from the old one.
-  if (now < lastSnapT - 1) { trails.clear(); markedMemory.clear(); }
   lastSnapT = now;
   const seen = new Set();
   for (const u of snap.units || []) {
@@ -3478,7 +3505,7 @@ const LOW_ABOVE = [164, 88, 36], LOW_CLOSE = [122, 112, 44], LOW_BELOW = [16, 34
 const LOOK_PIXELS = 2048;       // longer side of the colored picture
 const LOOK_LINES = { night: [120, 190, 130], low: [150, 150, 120] };
 const LINE_TILE = 512, LINE_TILES_KEPT = isRemoteViewer ? 48 : 80;
-let heights = null;             // { name, w, h, v (meters, rows from the north), gx, gy (slope), fw, fh, fine, shade, inland }
+let heights = null;             // { name, w, h, v (meters, rows from the north), gx, gy (slope), fw, fh, fine, shade, top (highest point + 2), inland }
 let heightsBusy = false, heightsPercent = null, heightsFailed = '', heightsAskAt = 0;
 let lookCanvas = null, lookEdge = null, lookPainted = '', lookAltitude = null, lookMargin = 0, lookPaintedAt = 0, lookEdgeAt = 0, lookBusy = false;
 const lineTiles = new Map();
@@ -3562,10 +3589,12 @@ async function prepareHeights(name, data) {
       shade[y * fw + x] = (rough[i] * q0 + rough[i + 1] * q1 + rough[i + w] * q2 + rough[i + w + 1] * q3) * 128;
     }
   });
+  let highest = 0;
+  for (let i = 0; i < n; i++) if (v[i] > highest) highest = v[i];
   let land = 0;
   for (let x = 0; x < w; x++) land += (v[x] > 0) + (v[n - 1 - x] > 0);
   for (let y = 0; y < h; y++) land += (v[y * w] > 0) + (v[y * w + w - 1] > 0);
-  heights = { name, w, h, v, gx, gy, fw, fh, fine, shade, inland: land / (2 * (w + h)) > EDGE_LAND_SHARE };
+  heights = { name, w, h, v, gx, gy, fw, fh, fine, shade, top: highest + 2, inland: land / (2 * (w + h)) > EDGE_LAND_SHARE };
   lookPainted = '';
   lineTiles.clear();
 }
@@ -3584,7 +3613,7 @@ async function paintLook(look, altitude) {
   lookBusy = true;
   try {
     const g = heights, { fw, fh, fine, shade } = g;
-    const margin = lowMargin(), top = NIGHT_TOP + 100, lut = new Uint8Array(top * 3);
+    const margin = lowMargin(), top = g.top, lut = new Uint8Array(top * 3);
     for (let m = 1; m < top; m++) {
       const c = look === 'night' ? rampColor(NIGHT_RAMP, m) : altitude === null || m <= altitude - margin ? LOW_BELOW : m > altitude ? LOW_ABOVE : LOW_CLOSE;
       lut.set(c, m * 3);
@@ -3608,6 +3637,7 @@ async function paintLook(look, altitude) {
     lookCanvas = canvas;
     lookPainted = look;
     lookAltitude = altitude;
+    lookHadAltitude = altitude !== null;
     lookMargin = margin;
     lookPaintedAt = performance.now();
     if (!g.inland) lookEdge = null;
@@ -3667,8 +3697,10 @@ function drawLines(look, x0, y0, perMeter, whole) {
   const top = reach ? viewHeight / 2 - reach : 0, bottom = reach ? viewHeight / 2 + reach : viewHeight;
   const px = size * perMeter, from = (a, o) => Math.max(0, Math.floor((a - o) / px)), to = (a, o, full) => Math.min(Math.ceil(full / size) - 1, Math.floor((a - o) / px));
   const start = performance.now();
+  let visible = 0;
   for (let ty = from(top, y0); ty <= to(bottom, y0, mapInfo.mapSizeY); ty++) {
     for (let tx = from(left, x0); tx <= to(right, x0, mapInfo.mapSizeX); tx++) {
+      visible++;
       const keyOf = (z, x, y, s) => look + '/' + s + '/' + z + '/' + x + '/' + y, key = keyOf(zoom, tx, ty, spacing);
       let tile = lineTiles.get(key);
       if (!tile && performance.now() - start < 10) tile = paintLineTile(zoom, tx, ty, look, spacing);
@@ -3684,7 +3716,9 @@ function drawLines(look, x0, y0, perMeter, whole) {
       }
     }
   }
-  while (lineTiles.size > LINE_TILES_KEPT) lineTiles.delete(lineTiles.keys().next().value);
+  // never fewer than are on the screen, or they are thrown away and made again with every frame
+  const keep = Math.max(LINE_TILES_KEPT, visible + 16);
+  while (lineTiles.size > keep) lineTiles.delete(lineTiles.keys().next().value);
 }
 
 // Draws the map in the chosen look. False: not ready yet (or Normal), the normal picture is drawn then.
@@ -3705,7 +3739,7 @@ function drawLook(rect) {
 const rgbStrOf = c => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
 
 // Called with every frame: gets the heights when a look needs them, repaints when the look or your altitude changed.
-let lookMouse = null;
+let lookMouse = null, lookHadAltitude = false;
 canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') lookMouse = pagePoint(e); });
 canvas.addEventListener('pointerleave', () => { lookMouse = null; });
 function updateLook() {
@@ -3714,7 +3748,7 @@ function updateLook() {
   if (look !== 'normal' && here && !lookBusy) {
     const now = latest && latest.player ? latest.player.y : lookAltitude;
     const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15) && performance.now() - lookPaintedAt > 700;
-    if (lookPainted !== look || climbed || (look === 'low' && lookMargin !== lowMargin())) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
+    if (lookPainted !== look || climbed || (look === 'low' && now === null && lookHadAltitude) || (look === 'low' && lookMargin !== lowMargin())) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
   }
   const ready = here && lookPainted === look;
   setText(document.getElementById('lookName'), look === 'normal' || ready ? LOOKS[look] : heightsFailed || (heightsPercent !== null && !here ? 'measuring ' + heightsPercent + ' %' : 'loading'));
@@ -3725,7 +3759,7 @@ function setText(el, text) { if (el.textContent !== text) el.textContent = text;
 
 let lookKeyShown = '';
 function showLookKey(look) {
-  const box = document.getElementById('lookKey'), state = look && look + unitsInUse() + lowMargin();
+  const box = document.getElementById('lookKey'), noAltitude = look === 'low' && !lookHadAltitude, state = look && look + unitsInUse() + lowMargin() + noAltitude;
   if (state !== lookKeyShown) {
     lookKeyShown = state;
     box.hidden = !look;
@@ -3733,6 +3767,7 @@ function showLookKey(look) {
     const part = (c, t) => `<div><i style="background:${rgbStrOf(c)}"></i>${t}</div>`;
     box.innerHTML = !look ? '' : (look === 'night'
       ? `<div class="bar" style="background:linear-gradient(90deg, ${bar})"></div><div class="ends"><span>0</span><span>${fmtAltitude(NIGHT_TOP / 2)}</span><span>${fmtAltitude(NIGHT_TOP)}</span></div>`
+      : noAltitude ? '<div>colors start when you have an aircraft</div>'
       : part(LOW_ABOVE, 'higher than you') + part(LOW_CLOSE, 'less than ' + fmtAltitude(lowMargin()) + ' below') + part(LOW_BELOW, 'lower than that'))
       + '<div id="lookLines"></div>' + (matchMedia('(hover: hover)').matches ? '<div id="lookGround"></div>' : '');
   }
@@ -4028,14 +4063,17 @@ function drawInRangeCount(ctx) {
   const text = `${n} of ${rangeInfo.length} in range`;
   setFont(11, true);
   const w = ctx.measureText(text).width + 12;
-  const x = viewWidth / 2 - w / 2, y = 10;
+  const x = viewWidth / 2 - w / 2, h = textStep(11) + 6;
+  let y = 10;
+  // on a turned map the number at the tip of the cone can be right here
+  if (rangeTip && rangeTip.x < x + w && rangeTip.x + rangeTip.w > x && rangeTip.y < y + h && rangeTip.y + rangeTip.h > y) y = rangeTip.y + rangeTip.h + 4;
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(x, y, w, 17);
+  ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = n > 0 ? '#ffffff' : rgbStr(settings.colors.weaponRangeArmed);
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 16);
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   ctx.fillStyle = n > 0 ? '#ffffff' : rgbStr(settings.colors.weaponRangeArmed);
-  ctx.fillText(text, x + 6, y + 13);
+  ctx.fillText(text, x + 6, y + h - 4);
 }
 
 function updateInRange() {
@@ -4155,6 +4193,7 @@ function drawScaleBar(ctx) {
 // live Missile.CalcRange() figure, since an off-axis shot won't reach the same
 // distance. The half-angle is the weapon's own TargetRequirements.minAlignment,
 // so different weapons draw different widths.
+let rangeTip = null;   // where the number at the tip of the cone stands in this frame
 function drawWeaponRangeRing(ctx, x, y, headingDeg, wr) {
   const radiusPx = wr.maxRange / scale;
   if (!(radiusPx > 2)) return;
@@ -4235,7 +4274,8 @@ function drawWeaponRangeRing(ctx, x, y, headingDeg, wr) {
     } else {
       setFont(10);
     }
-    tryDrawLabel(formatRangeM(wr.maxRange), lx, ly);
+    const number = formatRangeM(wr.maxRange), step = textStep(12);
+    if (tryDrawLabel(number, lx, ly)) rangeTip = { x: lx, y: ly - step, w: measureCached(number), h: step + 3 };
   }
 }
 
@@ -4370,6 +4410,12 @@ function drawText(text, x, y) {
 // Airbases are drawn before units, so they win ties. Returns false if skipped,
 // so callers can leave dense clusters showing icons only.
 function tryDrawLabel(text, x, y) {
+  if (!claimLabel(text, x, y)) return false;
+  drawText(text, x, y);
+  return true;
+}
+const markLabelText = mt => (mt.isPrimary ? 'TGT: ' : '') + shownName(mt.name);
+function claimLabel(text, x, y) {
   const w = measureCached(text);
   const box = { x, y: y - 9, w, h: 12 };
   for (const other of placedLabels) {
@@ -4379,7 +4425,6 @@ function tryDrawLabel(text, x, y) {
     }
   }
   placedLabels.push(box);
-  drawText(text, x, y);
   return true;
 }
 
@@ -4395,6 +4440,8 @@ function tryDrawLabel(text, x, y) {
 //  3. Per shooter (each pilot; all AI together), the lock closest to impact is
 //     "first" and gets the full line and label. Its missile is the only one of
 //     that shooter's locked missiles that keeps a text label.
+// By id: every SAM launcher of the AI has the same name.
+const lockTargetKey = m => m.targetId || m.targetName;
 function buildLockPlan(units) {
   const lockTargets = units.filter(u => u.isFriendlyMissile && u.hasTarget && passesWeaponFilter(u));
 
@@ -4405,7 +4452,7 @@ function buildLockPlan(units) {
     // the same target into one entry. The missile's own id keeps an AI
     // missile from grouping with another AI's.
     const shooterKey = u.isMyMissile ? 'me' : (u.ownerName || ('ai-' + u.id));
-    const key = shooterKey + '|' + u.targetName;
+    const key = shooterKey + '|' + lockTargetKey(u);
     if (!groupedLocks.has(key)) groupedLocks.set(key, u);
   });
 
@@ -4414,9 +4461,9 @@ function buildLockPlan(units) {
     const dist = Math.hypot(missile.targetX - missile.x, missile.targetY - missile.y, missile.targetZ - missile.z);
     const spd = missile.speedKmh;
     const eta = (spd && spd > 5) ? dist / (spd / 3.6) : Infinity;
-    const existing = oneLockPerTarget.get(missile.targetName);
+    const existing = oneLockPerTarget.get(lockTargetKey(missile));
     if (!existing || eta < existing.eta) {
-      oneLockPerTarget.set(missile.targetName, { missile, eta });
+      oneLockPerTarget.set(lockTargetKey(missile), { missile, eta });
     }
   });
 
@@ -4544,7 +4591,7 @@ const boostRendering = () => { boostUntil = performance.now() + 1500; };
 window.addEventListener('pointermove', e => { if (e.buttons) boostRendering(); }, { passive: true });
 
 function animationActive() {
-  if (incomingMissileActive || lockLosses.size > 0 || inRangeAnimating() || radarAnimating() || measureActive()) return true;
+  if ((incomingMissileActive && !feedOld()) || lockLosses.size > 0 || inRangeAnimating() || radarAnimating() || measureActive()) return true;
   const now = performance.now();
   for (const m of markedMemory.values()) {
     if (m.lostAt !== null) return true; // the LOST marker spins the whole time
@@ -4580,6 +4627,7 @@ function renderFrame(now) {
 
 function draw() {
   placedLabels = [];
+  rangeTip = null;
   // --map-bg is a near-saturated color at low alpha in the real game
   // (blended over the 3D cockpit scene). Clear to opaque black first,
   // then wash with the translucent theme color on top, or a translucent
@@ -4600,7 +4648,11 @@ function draw() {
   // text since that's already exactly this kind of minimal indicator.
   if (status.classList.contains('live')) {
     const friendWeaponCount = (latest.units || []).filter(u => u.isFriendlyMissile).length;
-    status.textContent = friendWeaponCount > 0
+    const old = feedOld() && performance.now() - openedAt > 1500, waiting = old && pingAt - latestAt > 1500;   // the game answers, there is only nothing to show (its main menu)
+    status.classList.toggle('old', old && !waiting);
+    status.textContent = waiting ? 'connected, no mission'
+      : old ? `no data for ${Math.floor((performance.now() - latestAt) / 1000)} s`
+      : friendWeaponCount > 0
       ? `LIVE · ${friendWeaponCount} friend weapon${friendWeaponCount === 1 ? '' : 's'}`
       : 'LIVE';
   }
@@ -4722,13 +4774,14 @@ function draw() {
 
   // Names that will get a lock label drawn on them (below), computed up
   // front so the generic-unit pass can skip that unit's own plain name
-  // label and avoid drawing directly on top of it. Only counts locks that
+  // label and avoid drawing directly on top of it. By id, a name only from an
+  // older plugin that sends no id. Only counts locks that
   // will actually render (respects the weapon filter), so a unit whose
   // lock got filtered out still gets its normal label.
-  const namesWithLockLabel = new Set(
+  const labeledElsewhere = new Set(
     (latest.units || [])
       .filter(u => u.isFriendlyMissile && u.hasTarget && passesWeaponFilter(u))
-      .map(u => u.targetName)
+      .map(lockTargetKey)
   );
 
   infoPicks = [];
@@ -4766,7 +4819,18 @@ function draw() {
   // The NO LOCK ring label sits where the target's own name would, so hide
   // the plain one while the ring is showing.
   lockLosses.forEach(l => {
-    if ((performance.now() - l.startWall) / 1000 < NOLOCK_RING_SECONDS) namesWithLockLabel.add(l.targetName);
+    if ((performance.now() - l.startWall) / 1000 < NOLOCK_RING_SECONDS) labeledElsewhere.add(lockTargetKey(l));
+  });
+
+  // The targets you marked get their label ("TGT: ...") further down, on top of the icons. Its space is claimed here, before the
+  // units take it, and the plain name stays away.
+  const markLabelReady = new Set();
+  (latest.markedTargets || []).slice().sort((a, b) => !!b.isPrimary - !!a.isPrimary).forEach(mt => {
+    if (mt.lost || labeledElsewhere.has(mt.id)) return;
+    labeledElsewhere.add(mt.id);
+    const [tx, ty] = toScreen(mt.x, mt.z);
+    setFont(10, mt.isPrimary);
+    if (claimLabel(markLabelText(mt), tx + 14, ty + 3)) markLabelReady.add(mt.id);
   });
 
   sortedUnits.forEach(u => {
@@ -4788,7 +4852,7 @@ function draw() {
       drawMissileShape(ctx, sx, sy, mine ? 5 : 4, u.heading);
       ctx.fill();
       setFont(mine ? 10 : 9);
-      ctx.fillStyle = mine ? col('--hud-dim') : teammateMissileColor();
+      ctx.fillStyle = mine ? myMissileColor() : teammateMissileColor();
       // A teammate's label shows the weapon name as well as the pilot. The pilot
       // name/callsign is optional (MENU > Units > Pilot names); when off, only the
       // weapon name shows. With several missiles out, only the one in the full lock
@@ -4816,19 +4880,21 @@ function draw() {
       // something.
       const showEta = settings.display.showMissileEta !== false && !fairPlay();
       const urgent = showEta && etaSeconds !== null && etaSeconds < 10;
-      const t = (Math.sin(performance.now() / 1000 * (urgent ? 20 : 12)) + 1) / 2;
+      // Without fresh data nothing here is true any more: no blinking and no countdown.
+      const old = feedOld();
+      const t = old ? 1 : (Math.sin(performance.now() / 1000 * (urgent ? 20 : 12)) + 1) / 2;
       ctx.fillStyle = t > 0.5 ? '#ff2020' : '#ffe020';
       drawMissileShape(ctx, sx, sy, 8, u.heading);
       ctx.fill();
 
-      const etaText = etaSeconds !== null ? etaSeconds.toFixed(1) + 's' : '...';
+      const etaText = etaSeconds !== null && !old ? etaSeconds.toFixed(1) + 's' : '...';
       const spdText = spd ? fmtSpeed(spd) : '...';
 
       setFont(10, true);
       const label1 = 'MISSILE';
       const label2 = showEta ? `${spdText}  ETA ${etaText}` : '';
       const boxW = Math.max(ctx.measureText(label1).width, ctx.measureText(label2).width) + 8;
-      const boxH = showEta ? 26 : 15;
+      const boxH = textStep(showEta ? 26 : 15);
       // Every incoming missile is a live threat, never hidden, but if two
       // are close enough that their boxes would overlap, stack this one
       // below the others instead of drawing on top (the icon stays at its
@@ -4837,9 +4903,9 @@ function draw() {
       ctx.fillStyle = 'rgba(40,0,0,0.6)';
       ctx.fillRect(sx + 5, boxY, boxW, boxH);
       ctx.fillStyle = '#ffe020';
-      ctx.fillText(label1, sx + 9, boxY + 11);
+      ctx.fillText(label1, sx + 9, boxY + textStep(11));
       setFont(10);
-      if (showEta) ctx.fillText(label2, sx + 9, boxY + 23);
+      if (showEta) ctx.fillText(label2, sx + 9, boxY + textStep(23));
       placedLabels.push({ x: sx + 5, y: boxY, w: boxW, h: boxH });
       return;
     }
@@ -4873,7 +4939,7 @@ function draw() {
     // Skipped entirely if this unit is an active lock target, the lock
     // label (drawn below, in its own pass) already shows its name right
     // at the same spot, so drawing both just overlaps into illegible text.
-    if (!namesWithLockLabel.has(u.name)) {
+    if (!labeledElsewhere.has(u.id) && !labeledElsewhere.has(u.name)) {
       setFont(10);
       const named = tryDrawLabel(shownName(u.name, u), sx + 8, sy + 3);
       if (shadow && named && scale <= LOST_TEXT_SCALE) tryDrawLabel(fmtAgo(u.lost), sx + 8, sy + 3 + Math.round(12 * settings.display.textScale));
@@ -4914,7 +4980,7 @@ function draw() {
       ctx.arc(tx, ty, 9, 0, Math.PI * 2);
       ctx.stroke();
       // The target's own name label is suppressed while it's a lock target
-      // (see namesWithLockLabel), so a queued one gets a small name here.
+      // (see labeledElsewhere), so a queued one gets a small name here.
       ctx.fillStyle = lockColorFor(false);
       setFont(9);
       tryDrawLabel(shownName(missile.targetName), tx + 9, ty + 3);
@@ -5111,14 +5177,15 @@ function draw() {
     }
     ctx.fillStyle = inRange && settings.display.cueNumber ? '#ffffff' : color;
     setFont(10, mt.isPrimary);
-    tryDrawLabel(mt.isPrimary ? `TGT: ${shownName(mt.name)}` : shownName(mt.name), tx + 14, ty + 3);
+    if (markLabelReady.has(mt.id)) drawText(markLabelText(mt), tx + 14, ty + 3);
+    else tryDrawLabel(markLabelText(mt), tx + 14, ty + 3);
     const rangeEntry = rangeInfoById.get(mt.id);
     if (settings.display.cueClosing && rangeEntry && latest.weaponRange && !rangeEntry.inR
         && Math.abs(rangeEntry.off) <= (latest.weaponRange.minAlignment || 0) && rangeEntry.dist > latest.weaponRange.maxRange) {
       // Pointing the right way but still too far: how much is left.
       ctx.fillStyle = rgbStr(settings.colors.weaponRangeArmed);
       setFont(10, true);
-      drawText(`in range in ${fmtDistance(rangeEntry.dist - latest.weaponRange.maxRange)}`, tx + 14, ty + 16);
+      drawText(`in range in ${fmtDistance(rangeEntry.dist - latest.weaponRange.maxRange)}`, tx + 14, ty + 3 + textStep(13));
     }
   });
 
@@ -5164,7 +5231,7 @@ function draw() {
     ctx.fillRect(stats.rect.x, stats.rect.y, stats.rect.w, stats.rect.h);
     setFont(11);
     ctx.fillStyle = col('--hud-green');
-    stats.lines.forEach((line, i) => ctx.fillText(line, stats.textX, stats.textY + i * 13));
+    stats.lines.forEach((line, i) => ctx.fillText(line, stats.textX, stats.textY + i * textStep(13)));
   }
 
   if (settings.overlays.weaponRange && latest.weaponRange && latest.weaponRange.armed && settings.display.cueCount) drawInRangeCount(ctx);
@@ -5739,11 +5806,11 @@ function drawInfoCard(ctx, toScreen) {
   if (p) {
     const dx = u.x - p.x, dz = u.z - p.z;
     const brg = (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360;
-    lines.push({ text: `${fmtDistance(Math.hypot(dx, dz))}  BRG ${String(Math.round(brg)).padStart(3, '0')}\u00b0` });
+    lines.push({ text: `${fmtDistance(Math.hypot(dx, dz))}  BRG ${String(Math.round(brg) % 360).padStart(3, '0')}\u00b0` });
   }
   if (lostSeconds(u)) lines.push({ text: 'LAST SEEN ' + fmtAgo(u.lost) });
   if ((own || u.fresh) && u.baseType === 'aircraft') {
-    const bits = [`ALT ${fmtAltitude(u.y)}`, `HDG ${Math.round(u.heading)}\u00b0`];
+    const bits = [`ALT ${fmtAltitude(u.y)}`, `HDG ${Math.round(u.heading) % 360}\u00b0`];
     if (u.speedKmh) bits.unshift(`SPD ${fmtSpeed(u.speedKmh)}`);
     lines.push({ text: bits.join('  ') });
   }
@@ -5789,10 +5856,11 @@ function jamChip(text, x, y, align, color) {
   const w = ctx.measureText(text).width + 12;
   const left = align === 'center' ? x - w / 2 : x;
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(left, y - 12, w, 17);
+  const h = textStep(11) + 6, top = y + 5 - h;   // grows upwards, away from the name below it
+  ctx.fillRect(left, top, w, h);
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
-  ctx.strokeRect(left + 0.5, y - 11.5, w - 1, 16);
+  ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = color;
   ctx.fillText(text, left + 6, y + 1);
 }
@@ -5810,6 +5878,11 @@ function jamDashedLine(a, b, alpha, width) {
 // ---- Your own radar (OwnRadar.cs sends it): cone, scan flash or sweep, radar warnings, and marks on your finds.
 // Fair play hides the cone and the marks (the game's map does not draw them). The warning lines are the game's own, they stay.
 let latestAt = 0;
+// The connection can be dead without the browser knowing it (Wi-Fi gone, PC asleep). The game sends data several times a second in a
+// mission and a small ping every 5 seconds everywhere else.
+let heardAt = 0, pingAt = 0, openedAt = 0;
+const FEED_OLD_MS = 3000, FEED_DEAD_MS = 15000;
+function feedOld() { return performance.now() - latestAt > FEED_OLD_MS; }
 let radarFlashAt = -1e9;
 let radarScansSeen = null;
 const RADAR_FLASH_MS = 900, RADAR_SWEEP_MS = 700;
@@ -5997,10 +6070,10 @@ function drawJamming(ctx, toScreen) {
   // A unit whose radar is destroyed (the radar part, not the unit). Your cockpit and the game's map do not tell you this, so Fair play hides it.
   if (d.jamRadar !== false && !fairPlay()) {
     for (const u of units) {
-      if (!u.radarDestroyed || (p && u.id === p.id) || !unitSideVisible(u)) continue;
+      if (!u.radarDestroyed || (p && u.id === p.id) || !unitSideVisible(u) || !unitTypeVisible(classifyUnit(u))) continue;
       const rp = toScreen(u.x, u.z);
       if (rp[0] < -100 || rp[0] > viewWidth + 100 || rp[1] < -100 || rp[1] > viewHeight + 100) continue;
-      jamChip('RADAR DESTROYED', rp[0] + 10, rp[1] - 12, 'left', '#ff9020');
+      jamChip('RADAR DESTROYED', rp[0] + 10, rp[1] - 8 - textStep(9), 'left', '#ff9020');
     }
   }
   let mineCount = 0;
@@ -6009,13 +6082,14 @@ function drawJamming(ctx, toScreen) {
     const vp = toScreen(u.x, u.z);
     const mine = !!(p && p.id && u.jammedBy === p.id && !(u.jamAge > JAM_MINE_MAX_AGE));
     if (mine) mineCount++;
+    if (!unitTypeVisible(classifyUnit(u))) continue;
     if (vp[0] < -100 || vp[0] > viewWidth + 100 || vp[1] < -100 || vp[1] > viewHeight + 100) continue;
     if (d.jamLine && u.jammedBy) {
       const jp = posOf(u.jammedBy);
       if (jp) jamDashedLine(vp, jp, mine ? 0.55 : 1, mine ? 1.2 : 1.5);
     }
     // JAMMED: its radar is out. JAMMING: your jammer is on it, but the radar still holds out, or there is none.
-    if (d.jamTag) jamChip(u.jammed ? 'JAMMED' : 'JAMMING', vp[0] + 10, vp[1] - 12);
+    if (d.jamTag) jamChip(u.jammed ? 'JAMMED' : 'JAMMING', vp[0] + 10, vp[1] - 8 - textStep(9));
   }
   ctx.save();
   if (p && d.jamMine && mineCount > 0) {
@@ -6053,7 +6127,7 @@ function drawJamming(ctx, toScreen) {
       if (d.jamName && jammer) {
         const dx = jammer.x - p.x, dz = jammer.z - p.z;
         const brg = (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360;
-        label += ` by ${shownName(jammer.name, jammer)} (${Math.round(brg)}°, ${fmtDistance(Math.hypot(dx, dz))})`;
+        label += ` by ${shownName(jammer.name, jammer)} (${Math.round(brg) % 360}°, ${fmtDistance(Math.hypot(dx, dz))})`;
       }
       jamChip(label, W / 2, Math.min(H - 26, combatBarTop() - 16), 'center');
     }
@@ -6068,7 +6142,7 @@ function playerStatBlock(sx, sy) {
   const lines = [
     `SPD ${fmtSpeed(latest.player.speedKmh)}`,
     `ALT ${fmtAltitude(latest.player.y)}`, // latest.player, not origin, origin.y is undefined while panned (view center is {x,z} only)
-    `HDG ${Math.round(latest.player.heading)}°`
+    `HDG ${Math.round(latest.player.heading) % 360}°`
   ];
   // height above the ground below you, not while you stand on it (an older plugin does not send it)
   if (latest.player.ground !== undefined && !latest.player.landed) lines.splice(2, 0, `GND ${fmtAltitude(latest.player.ground)}`);
@@ -6080,8 +6154,8 @@ function playerStatBlock(sx, sy) {
   return {
     lines,
     textX: sx + 14,
-    textY: top + 12,
-    rect: { x: sx + 10, y: top, w: textW + 8, h: lines.length * 13 + 6 }
+    textY: top + textStep(11) + 1,
+    rect: { x: sx + 10, y: top, w: textW + 8, h: lines.length * textStep(13) + 6 }
   };
 }
 
@@ -6141,7 +6215,10 @@ function connect() {
   if (source) source.close();
   const thisSource = new EventSource('/events');
   source = thisSource;
+  heardAt = performance.now();
+  source.addEventListener('ping', () => { heardAt = pingAt = performance.now(); });
   source.onopen = () => {
+    openedAt = performance.now();
     lastKeys = null; // presses made while this page was away don't count
     refreshLan();
     everConnected = true;
@@ -6151,7 +6228,10 @@ function connect() {
   };
   source.onmessage = e => {
     latest = JSON.parse(e.data);
-    latestAt = performance.now();
+    latestAt = heardAt = performance.now();
+    // Another mission, or the game was started again: the same ids belong to other units now.
+    if ((lastMission !== undefined && latest.mission !== lastMission) || latest.t < lastSnapT - 1) forgetMission();
+    lastMission = latest.mission;
     applyGameKeys(latest.keys);
     noteRadarScan(latest.player && latest.player.radar);
     noteStats(latest.stats);
@@ -6187,6 +6267,13 @@ function connect() {
     reconnectTimer = setTimeout(connect, 2000);
   };
 }
+
+setInterval(() => {
+  if (!mapActive || asleep || !source || performance.now() - heardAt < FEED_DEAD_MS) return;
+  status.classList.remove('live');
+  status.textContent = 'reconnecting...';
+  connect();
+}, 1000);
 
 // ---- What the game PC shows first
 // The game PC asks whether the map is for this tab or for another device, the first time

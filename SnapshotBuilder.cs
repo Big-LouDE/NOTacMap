@@ -189,6 +189,7 @@ namespace NOTacMap
 		// gets its events batched and throttled, so the arrival time on the client is
 		// not a reliable measure of the time between two snapshots. Use deltas of this.
 		public double t;
+		public int mission; // goes up with every mission that is loaded: ids start again, so the page forgets what it remembered
 		public string unitSystem; // the game's own Gameplay setting: "metric" or "imperial"
 		public PlayerSnapshot player;
 		public List<UnitSnapshot> units = new List<UnitSnapshot>();
@@ -597,6 +598,7 @@ namespace NOTacMap
 		{
 			float now = Time.realtimeSinceStartup;
 			nukeEnded.Clear();
+			Shockwave[] waves = null;   // looked up once per update, it searches the whole scene
 			foreach (KeyValuePair<uint, NukeWatch> entry in nukeWatches)
 			{
 				NukeWatch w = entry.Value;
@@ -626,7 +628,11 @@ namespace NOTacMap
 				}
 				GlobalPosition at = m.GlobalPosition();
 				Shockwave found = null;
-				foreach (Shockwave wave in UnityEngine.Object.FindObjectsOfType<Shockwave>())
+				if (waves == null)
+				{
+					waves = UnityEngine.Object.FindObjectsOfType<Shockwave>();
+				}
+				foreach (Shockwave wave in waves)
 				{
 					if (wave == null || shockwavesClaimed.Contains(wave.GetInstanceID()))
 					{
@@ -703,6 +709,9 @@ namespace NOTacMap
 		// it every 0.2s snapshot tick for no benefit.
 		private static float lastWeaponRangeCalcTime;
 		private static float lastLiveMaxRange;
+		private static WeaponInfo lastRangeWeapon;
+		private static DynamicMap lastMap;
+		private static int missionCount;
 		// Last heading sent for each tracked unit. The game's own map only turns an icon while the
 		// contact is observed, so for a contact that is no longer observed the heading stays at the
 		// last observed value instead of following the unit's real heading.
@@ -741,7 +750,18 @@ namespace NOTacMap
 				return null;
 			}
 
+			if (DynamicMap.i != lastMap)
+			{
+				// the game makes a new map object for every mission
+				lastMap = DynamicMap.i;
+				missionCount++;
+				nukeWatches.Clear();
+				recentBlasts.Clear();
+				recentBlastTimes.Clear();
+			}
+
 			var snapshot = new MapSnapshot();
+			snapshot.mission = missionCount;
 			snapshot.t = Time.realtimeSinceStartupAsDouble;
 			snapshot.unitSystem = PlayerSettings.unitSystem == PlayerSettings.UnitSystem.Metric ? "metric" : "imperial";
 			Aircraft playerAircraft = null;
@@ -862,6 +882,13 @@ namespace NOTacMap
 						{
 							// realtimeSinceStartup and not timeSinceLevelLoad: the level clock starts again at zero on a
 							// new mission, and then this waited until it caught up with the old value (the range froze).
+							if (station.WeaponInfo != lastRangeWeapon)
+							{
+								// another weapon: not the range of the one before for up to a second
+								lastRangeWeapon = station.WeaponInfo;
+								lastLiveMaxRange = req.maxRange;
+								lastWeaponRangeCalcTime = -1f;
+							}
 							if (Time.realtimeSinceStartup - lastWeaponRangeCalcTime >= 1f)
 							{
 								lastWeaponRangeCalcTime = Time.realtimeSinceStartup;

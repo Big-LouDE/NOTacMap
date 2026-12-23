@@ -120,11 +120,48 @@ namespace NOTacMap
 			}
 			for (int i = 0; i < Actions.Length; i++)
 			{
-				if (keys[i].Value.IsDown() || ButtonDown(buttons[i].Value))
+				if (KeyDown(i) || ButtonDown(i))
 				{
 					presses[i]++;
 				}
 			}
+		}
+
+		// Not KeyboardShortcut.IsDown: that one ignores the key while any other key or controller button is held, and in a cockpit
+		// something nearly always is.
+		private bool KeyDown(int i)
+		{
+			KeyboardShortcut shortcut = keys[i].Value;
+			if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey))
+			{
+				return false;
+			}
+			int held = ModifiersHeld(shortcut);
+			if (held < 0)
+			{
+				return false;
+			}
+			// M and Ctrl + M can be two different map keys: with Ctrl held only the second one counts
+			for (int other = 0; other < Actions.Length; other++)
+			{
+				if (other != i && keys[other].Value.MainKey == shortcut.MainKey && ModifiersHeld(keys[other].Value) > held)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		// How many modifiers the shortcut has, or -1 when one of them is not held.
+		private static int ModifiersHeld(KeyboardShortcut shortcut)
+		{
+			int n = 0;
+			foreach (KeyCode m in shortcut.Modifiers)
+			{
+				if (!Input.GetKey(m)) return -1;
+				n++;
+			}
+			return n;
 		}
 
 		private void Learn()
@@ -265,24 +302,54 @@ namespace NOTacMap
 		}
 
 		// "guid|button|controller name|button name". Matched by the controller model, so it survives replugging.
-		private static bool ButtonDown(string binding)
+		// This is asked every frame, so the text is only taken apart when it has changed.
+		private sealed class Binding
 		{
-			if (string.IsNullOrEmpty(binding) || !ReInput.isReady)
+			internal string text, pad, gesture;
+			internal Guid controller;
+			internal int button = -1;
+		}
+		private readonly Binding[] bindings = new Binding[Actions.Length];
+
+		private static Binding ParseBinding(string text)
+		{
+			var b = new Binding { text = text };
+			string[] parts = text.Split('|');
+			if (parts[0] == "touch")
+			{
+				if (parts.Length >= 3) { b.pad = parts[1]; b.gesture = parts[2]; }
+			}
+			else if (parts.Length >= 2 && Guid.TryParse(parts[0], out b.controller)
+				&& int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int button))
+			{
+				b.button = button;
+			}
+			return b;
+		}
+
+		private bool ButtonDown(int i)
+		{
+			string text = buttons[i].Value;
+			if (string.IsNullOrEmpty(text) || !ReInput.isReady)
 			{
 				return false;
 			}
-			string[] parts = binding.Split('|');
-			if (parts[0] == "touch")
+			Binding b = bindings[i];
+			if (b == null || b.text != text)
 			{
-				return parts.Length >= 3 && Touchpad.Happened(parts[1], parts[2]);
+				bindings[i] = b = ParseBinding(text);
 			}
-			if (parts.Length < 2 || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int button))
+			if (b.gesture != null)
+			{
+				return Touchpad.Happened(b.pad, b.gesture);
+			}
+			if (b.button < 0)
 			{
 				return false;
 			}
 			foreach (Joystick j in ReInput.controllers.Joysticks)
 			{
-				if (j != null && j.isConnected && j.hardwareTypeGuid.ToString() == parts[0] && button < j.buttonCount && j.GetButtonDown(button))
+				if (j != null && j.isConnected && j.hardwareTypeGuid == b.controller && b.button < j.buttonCount && j.GetButtonDown(b.button))
 				{
 					return true;
 				}

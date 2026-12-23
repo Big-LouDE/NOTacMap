@@ -528,15 +528,16 @@ namespace NOTacMap
 			WriteToClients(message, true);
 		}
 
-		// An SSE comment line: browsers ignore it, but writing it finds clients
-		// that have gone away. Broadcast() alone isn't enough for that, since no
+		// A small event without a map in it. Writing it finds clients that have gone away, and it tells the page that the
+		// connection still works. Broadcast() alone isn't enough for that, since no
 		// snapshot is sent while there's no aircraft (main menu, loading).
 		public void Ping()
 		{
 			WriteToClients(KeepAlive, false);
 		}
 
-		private static readonly byte[] KeepAlive = Encoding.UTF8.GetBytes(": keepalive\n\n");
+		private static readonly byte[] Hello = Encoding.UTF8.GetBytes(": hello\n\n");   // browsers ignore it, it only gets the stream going
+		private static readonly byte[] KeepAlive = Encoding.UTF8.GetBytes("event: ping\ndata: 1\n\n");
 
 		// Every client has its own writer. A socket write can block for a long time (a phone that
 		// went out of wifi range without closing the connection), and when all clients were
@@ -806,7 +807,7 @@ namespace NOTacMap
 					// Headers only go out with the first write. Sending one
 					// comment now lets the page see the connection open at
 					// once instead of waiting for the next snapshot or ping.
-					SendTo(response, KeepAlive, false);
+					SendTo(response, Hello, false);
 					// Response is left open; Broadcast()/Stop() write to and close it.
 					return;
 				}
@@ -852,7 +853,8 @@ namespace NOTacMap
 
 				if (path == "/mapimage.png")
 				{
-					if (MapImageCapture.Png == null)
+					byte[] picture = MapImageCapture.Png;   // a map change can swap it in between
+					if (picture == null)
 					{
 						context.Response.StatusCode = 404;
 						context.Response.Close();
@@ -860,15 +862,16 @@ namespace NOTacMap
 					}
 					context.Response.ContentType = "image/png";
 					context.Response.Headers.Add("Cache-Control", "no-store"); // the browser does not keep it either
-					context.Response.ContentLength64 = MapImageCapture.Png.Length;
-					context.Response.OutputStream.Write(MapImageCapture.Png, 0, MapImageCapture.Png.Length);
+					context.Response.ContentLength64 = picture.Length;
+					context.Response.OutputStream.Write(picture, 0, picture.Length);
 					context.Response.Close();
 					return;
 				}
 
 				if (path == "/mapwater.png")
 				{
-					if (MapImageCapture.WaterPng == null)
+					byte[] picture = MapImageCapture.WaterPng;   // a map change can swap it in between
+					if (picture == null)
 					{
 						context.Response.StatusCode = 404;
 						context.Response.Close();
@@ -876,8 +879,8 @@ namespace NOTacMap
 					}
 					context.Response.ContentType = "image/png";
 					context.Response.Headers.Add("Cache-Control", "no-store"); // the browser does not keep it either
-					context.Response.ContentLength64 = MapImageCapture.WaterPng.Length;
-					context.Response.OutputStream.Write(MapImageCapture.WaterPng, 0, MapImageCapture.WaterPng.Length);
+					context.Response.ContentLength64 = picture.Length;
+					context.Response.OutputStream.Write(picture, 0, picture.Length);
 					context.Response.Close();
 					return;
 				}
@@ -903,8 +906,14 @@ namespace NOTacMap
 				if (path == "/mapheight")
 				{
 					// The measured heights of the current map (see HeightMap). 202 with the percentage while they are not ready yet.
-					byte[] packed = HeightMap.Get(out int percent);
+					byte[] packed = HeightMap.Get(out int percent, out bool gaveUp);
 					context.Response.Headers.Add("Cache-Control", "no-store");
+					if (gaveUp)
+					{
+						context.Response.StatusCode = 404;
+						context.Response.Close();
+						return;
+					}
 					if (packed == null)
 					{
 						byte[] state = Encoding.UTF8.GetBytes("{\"percent\":" + percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");

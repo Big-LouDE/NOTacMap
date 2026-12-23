@@ -43,7 +43,8 @@ namespace NOTacMap
     internal static class HeightMap
     {
         public static byte[] Packed = null;
-        public static byte[] Get(out int percent) { percent = 42; return Packed; }
+        public static bool GaveUp = false;
+        public static byte[] Get(out int percent, out bool gaveUp) { percent = 42; gaveUp = GaveUp; return Packed; }
     }
     internal static class MapImageCapture
     {
@@ -288,6 +289,9 @@ internal static class Program
         var buf = new byte[64];
         var read = await stream.ReadAsync(buf, 0, buf.Length);
         Check("A events first bytes are a comment", System.Text.Encoding.UTF8.GetString(buf, 0, read).StartsWith(":"));
+        off.Ping();
+        read = await stream.ReadAsync(buf, 0, buf.Length);
+        Check("A a ping is an event the page can hear", System.Text.Encoding.UTF8.GetString(buf, 0, read).StartsWith("event: ping\ndata: "));
         off.Broadcast("{\"x\":1}");
         read = await stream.ReadAsync(buf, 0, buf.Length);
         Check("A broadcast arrives", System.Text.Encoding.UTF8.GetString(buf, 0, read).Contains("data: {\"x\":1}"));
@@ -1021,6 +1025,10 @@ internal static class Program
             r = await Send("GET", H + "/mapheight");
             Check("H /mapheight gives the packed heights, marked as gzip", (int)r.StatusCode == 200 && r.Content.Headers.ContentEncoding.Contains("gzip") && (await r.Content.ReadAsByteArrayAsync()).Length == 4);
             HeightMap.Packed = null;
+            HeightMap.GaveUp = true;
+            r = await Send("GET", H + "/mapheight");
+            Check("H /mapheight is a 404 when the map could not be measured", (int)r.StatusCode == 404);
+            HeightMap.GaveUp = false;
             MapImageCapture.GamePng = new byte[] { 7, 7, 1 };
             r = await Send("GET", H + "/mapgame.png");
             byte[] gameBytes = await r.Content.ReadAsByteArrayAsync();

@@ -24,7 +24,8 @@ namespace NOTacMap
 		private static volatile int percent;
 
 		private static string map;      // being measured now, null when nothing is
-		private static string failed;   // gave up on this map
+		private static volatile string failed;    // gave up on this map
+		private static volatile string packing;   // measured, the result is being packed
 		private static string seen;
 		private static float seenAt, sizeX, sizeY;
 		private static int width, height, next, batch;
@@ -33,15 +34,18 @@ namespace NOTacMap
 
 		// Web server thread: the packed heights of the current map, or null while they are not there yet. Asking starts the measuring.
 		// Unpacked: width and height as int32, then one int16 per point in meters, rows from the south west, -32768 = no ground.
-		internal static byte[] Get(out int percentDone)
+		// gaveUp: there will be none for this map.
+		internal static byte[] Get(out int percentDone, out bool gaveUp)
 		{
 			percentDone = percent;
+			gaveUp = false;
 			string name = MapImageCapture.MapName;
 			if (string.IsNullOrEmpty(name)) return null;
 			lock (done)
 			{
 				if (done.TryGetValue(name, out byte[] packed)) return packed;
 			}
+			if (name == failed) { gaveUp = true; return null; }
 			wanted = true;
 			return null;
 		}
@@ -55,7 +59,7 @@ namespace NOTacMap
 			if (name != seen) { Stop(); seen = name; seenAt = Time.unscaledTime; }
 			if (map == null)
 			{
-				if (name == failed || Time.unscaledTime - seenAt < WaitSeconds) return;
+				if (name == failed || name == packing || Time.unscaledTime - seenAt < WaitSeconds) return;
 				lock (done)
 				{
 					if (done.ContainsKey(name)) { wanted = false; return; }
@@ -144,6 +148,7 @@ namespace NOTacMap
 			int w = width, h = height;
 			float seconds = Time.unscaledTime - startedAt;
 			heights = null;
+			packing = name;   // before the map is free again, or a page that asks now would start it a second time
 			map = null;
 			wanted = false;
 			ThreadPool.QueueUserWorkItem(_ =>
@@ -156,7 +161,12 @@ namespace NOTacMap
 				}
 				catch (Exception ex)
 				{
+					failed = name;
 					Plugin.Log.LogWarning("NOTacMap: the heights of the map could not be packed: " + ex.Message);
+				}
+				finally
+				{
+					packing = null;
 				}
 			});
 		}

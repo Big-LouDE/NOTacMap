@@ -38,7 +38,7 @@ namespace NOTacMap
 		private static double buildMsSum; private static float buildMsMax; private static int builds; private static int unitsLast;
 		private static long bytesSum; private static int bytesCount;
 		private static double frameSum; private static float frameMax; private static int frames;
-		private static int[] pressesAtMinute = new int[3];
+		private static int[] pressesAtMinute = new int[6];
 		private static int warnLock, warnFound, warnSwept;
 		private static int pageErrors;
 		private static int missilesRadar, missilesEyes;
@@ -287,8 +287,9 @@ namespace NOTacMap
 			if (Want(controls) && presses != null)
 			{
 				int a = presses.combat - pressesAtMinute[0], b = presses.zoomIn - pressesAtMinute[1], d = presses.zoomOut - pressesAtMinute[2];
-				if (a + b + d > 0) parts.Add("map keys pressed: Combat or All " + a + ", zoom in " + b + ", zoom out " + d);
-				pressesAtMinute = new[] { presses.combat, presses.zoomIn, presses.zoomOut };
+				int e = presses.look - pressesAtMinute[3], f = presses.center - pressesAtMinute[4], g = presses.north - pressesAtMinute[5];
+				if (a + b + d + e + f + g > 0) parts.Add("map keys pressed: Combat or All " + a + ", zoom in " + b + ", zoom out " + d + ", map look " + e + ", center " + f + ", north up " + g);
+				pressesAtMinute = new[] { presses.combat, presses.zoomIn, presses.zoomOut, presses.look, presses.center, presses.north };
 			}
 			if (Want(radar) && warnLock + warnFound + warnSwept > 0) parts.Add("radar warnings on you: locked " + warnLock + ", found you " + warnFound + ", swept over you " + warnSwept);
 			if (Want(radar) && missilesRadar + missilesEyes > 0) parts.Add("missiles and rockets seen: " + missilesRadar + " by your radar, " + missilesEyes + " by your eyes");
