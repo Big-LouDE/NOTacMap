@@ -529,6 +529,7 @@
 <div class="m-cap">Low flying</div>
 <div class="m-box">
 <label class="m-row" data-note="For the Low flying map look (the MAP LOOK button). Ground that is less than this far below you is olive, so you see early where it gets close. Something like 50 m fits a helicopter, 300 m a fast jet." data-find="warning height low flying map look close below"><span class="t">Close to the ground<small>olive on the Low flying map look</small></span><select id="lowMarginSelect"><option value="50">50 m (160 ft)</option><option value="100">100 m (330 ft)</option><option value="150">150 m (490 ft)</option><option value="200">200 m (660 ft)</option><option value="300">300 m (980 ft)</option><option value="500">500 m (1640 ft)</option></select></label>
+<div class="m-row" data-note="For the Low flying map look. Calm changes the colors every 3 seconds at most while you climb or descend, and sooner when you drop fast. Fast keeps them closer to your altitude. Both fade over." data-find="colors follow you low flying map look calm fast update"><span class="t">Colors follow you<small>on the Low flying map look</small></span><select id="lowPaceSelect" hidden><option value="calm">Calm</option><option value="fast">Fast</option></select><div class="seg" role="group" aria-label="Colors follow you" data-for="lowPaceSelect"><button type="button" data-v="calm">Calm</button><button type="button" data-v="fast">Fast</button></div></div>
 </div>
 <div class="m-cap">Bombs</div>
 <div class="m-box">
@@ -1171,7 +1172,7 @@ const DEFAULT_SETTINGS = {
   // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
   mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
-  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lostShadow: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
+  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lostShadow: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', lowPace: 'calm', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
   overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
   // How the switches of a whole list were before it was switched off (trails, radar, range, enemyRadar, jamming).
   groups: {},
@@ -1255,6 +1256,7 @@ function syncDisplayControls() {
   const fpsSel = document.getElementById('fpsSelect');
   if (fpsSel) fpsSel.value = String(settings.display.fps);
   document.getElementById('lowMarginSelect').value = String(settings.display.lowMargin);
+  document.getElementById('lowPaceSelect').value = settings.display.lowPace === 'fast' ? 'fast' : 'calm';
   const holdSel = document.getElementById('measureHoldSelect');
   if (holdSel) holdSel.value = String(settings.display.measureHold);
   const startSel = document.getElementById('startModeSelect');
@@ -2076,6 +2078,10 @@ document.getElementById('startCopy').addEventListener('click', () =>
 
 document.getElementById('lowMarginSelect').addEventListener('change', e => {
   settings.display.lowMargin = e.target.value;
+  saveSettings();
+});
+document.getElementById('lowPaceSelect').addEventListener('change', e => {
+  settings.display.lowPace = e.target.value;
   saveSettings();
 });
 document.getElementById('startModeSelect').addEventListener('change', e => {
@@ -3510,10 +3516,14 @@ const LINE_TILE = 512, LINE_TILES_KEPT = isRemoteViewer ? 48 : 80;
 let heights = null;             // { name, w, h, v (meters, rows from the north), gx, gy (slope), fw, fh, fine, shade, top (highest point + 2), inland }
 let heightsBusy = false, heightsPercent = null, heightsFailed = '', heightsAskAt = 0;
 let lookCanvas = null, lookEdge = null, lookPainted = '', lookAltitude = null, lookMargin = 0, lookPaintedAt = 0, lookEdgeAt = 0, lookBusy = false;
+let lookBefore = null;          // { canvas, edge, at, ms }: the picture that is fading over into the new one
 const lineTiles = new Map();
 
 // Less than this many meters below you counts as close (MENU > Flying).
 function lowMargin() { return Number(settings.display.lowMargin) || 150; }
+// How often the Low flying colors follow you, in ms: at most every, sooner when you drop fast, and how long they fade over.
+const LOW_PACE = { calm: { every: 3000, dropping: 1300, fade: 1200 }, fast: { every: 700, dropping: 700, fade: 400 } };
+function lowPace() { return LOW_PACE[settings.display.lowPace] || LOW_PACE.calm; }
 function mapLook() { return LOOKS[settings.display.mapLook] ? settings.display.mapLook : 'normal'; }
 function setMapLook(look) {
   settings.display.mapLook = look;
@@ -3636,6 +3646,7 @@ async function paintLook(look, altitude) {
     if (g !== heights) return;   // another map came in the meantime
     x2d.putImageData(img, 0, 0);
     const other = lookPainted !== look;
+    lookBefore = other || !lookCanvas ? null : { canvas: lookCanvas, edge: lookEdge, at: performance.now(), ms: lowPace().fade };
     lookCanvas = canvas;
     lookPainted = look;
     lookAltitude = altitude;
@@ -3723,6 +3734,11 @@ function drawLines(look, x0, y0, perMeter, whole) {
   while (lineTiles.size > keep) lineTiles.delete(lineTiles.keys().next().value);
 }
 
+function lookFading() {
+  if (lookBefore && performance.now() - lookBefore.at >= lookBefore.ms) lookBefore = null;
+  return !!lookBefore;
+}
+
 // Draws the map in the chosen look. False: not ready yet (or Normal), the normal picture is drawn then.
 function drawLook(rect) {
   const look = mapLook();
@@ -3730,11 +3746,19 @@ function drawLook(rect) {
   const { sx0, sy0, sx1, sy1, whole } = rect, cx = viewWidth / 2, cy = viewHeight / 2, R = Math.hypot(viewWidth, viewHeight) / 2 + 2;
   ctx.fillStyle = rgbStrOf(heights.inland ? LOOK_OUTSIDE : LOOK_WATER);
   ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  if (lookEdge) {
-    const reach = EDGE_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / scale;
-    ctx.drawImage(lookEdge, sx0 - reach, sy0 - reach, sx1 - sx0 + 2 * reach, sy1 - sy0 + 2 * reach);
+  const picture = (land, edge) => {
+    if (edge) {
+      const reach = EDGE_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) / scale;
+      ctx.drawImage(edge, sx0 - reach, sy0 - reach, sx1 - sx0 + 2 * reach, sy1 - sy0 + 2 * reach);
+    }
+    ctx.drawImage(land, sx0, sy0, sx1 - sx0, sy1 - sy0);
+  };
+  if (lookFading()) {
+    picture(lookBefore.canvas, lookBefore.edge);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (performance.now() - lookBefore.at) / lookBefore.ms));
   }
-  ctx.drawImage(lookCanvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
+  picture(lookCanvas, lookEdge);
+  ctx.globalAlpha = 1;
   drawLines(lookPainted, sx0, sy0, 1 / scale, whole);
   return true;
 }
@@ -3749,7 +3773,9 @@ function updateLook() {
   if (look !== 'normal' && mapInfo && !here && !heightsFailed) loadHeights();
   if (look !== 'normal' && here && !lookBusy) {
     const now = latest && latest.player ? latest.player.y : lookAltitude;
-    const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15) && performance.now() - lookPaintedAt > 700;
+    // Dropping fast comes first: with old colors a hill could still look lower than you when it no longer is.
+    const pace = lowPace(), dropped = lookAltitude !== null && now !== null && lookAltitude - now >= Math.min(75, lowMargin() / 2);
+    const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15 && performance.now() - lookPaintedAt > (dropped ? pace.dropping : pace.every));
     if (lookPainted !== look || climbed || (look === 'low' && now === null && lookHadAltitude) || (look === 'low' && lookMargin !== lowMargin())) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
   }
   const ready = here && lookPainted === look;
@@ -4593,7 +4619,7 @@ const boostRendering = () => { boostUntil = performance.now() + 1500; };
 window.addEventListener('pointermove', e => { if (e.buttons) boostRendering(); }, { passive: true });
 
 function animationActive() {
-  if ((incomingMissileActive && !feedOld()) || lockLosses.size > 0 || inRangeAnimating() || radarAnimating() || measureActive()) return true;
+  if ((incomingMissileActive && !feedOld()) || lockLosses.size > 0 || inRangeAnimating() || radarAnimating() || measureActive() || (mapLook() === 'low' && lookFading())) return true;
   const now = performance.now();
   for (const m of markedMemory.values()) {
     if (m.lostAt !== null) return true; // the LOST marker spins the whole time
