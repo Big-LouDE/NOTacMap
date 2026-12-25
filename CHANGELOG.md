@@ -12,7 +12,7 @@ Added
 
 Changed
 - A short note shows once after the update and says where the old buttons went
-- One MENU instead of FILTER, DISPLAY, DEVICES, STATS and the old menu row. The settings are sorted into Units, Map, Flying, Warnings, Style, Keys, Device and Stats, with a search at the top. Lists are folded with one switch for the whole list where that makes sense, and say how much of them is on
+- One MENU instead of FILTER, DISPLAY, DEVICES, STATS and the old menu row. The settings are sorted into Units, Map, Flying, Warnings, Style, Keys, Device and Stats, with a search at the top. Lists are folded with one switch for the whole list where that makes sense, and say how much of them is on. A press on the map closes the menu
 - CENTER, NORTH UP and MAP LOOK sit together at the bottom right
 - The legend left the map. The ? at the top of the menu lists the symbols, next to the help
 - Colors are tiles in MENU > Style, and the picker opens right there, with the standard color next to yours

@@ -1072,6 +1072,8 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, pagePoint(e));
   startGesture();
+  // A press on the map closes the menu. It doesn't pick a unit as well, but you can go on dragging.
+  if (!menuEl.hidden && statsCard.hidden) { closeMenu(); if (gesture) gesture.closedMenu = true; }
   if (gesture && gesture.type === 'pan' && pointers.size === 1 && settings.display.measureTool !== false) {
     const from = pickUnitForMeasure(pagePoint(e));
     if (from !== null) gesture.measureFrom = from;
@@ -1128,7 +1130,7 @@ canvas.addEventListener('pointerup', e => {
   if (measure && measure.releasedAt === null) releaseMeasure();
   if (pointers.size >= 2) lastPinchAt = performance.now();
   const now = performance.now();
-  if (gesture && gesture.type === 'pan' && !gesture.moved && pointers.size === 1 && now - gesture.t0 < 600 && now - lastPinchAt > 700) {
+  if (gesture && gesture.type === 'pan' && !gesture.moved && !gesture.closedMenu && pointers.size === 1 && now - gesture.t0 < 600 && now - lastPinchAt > 700) {
     const id = pickUnitAt(pagePoint(e));
     if (id === null && measure) measure = null;
     infoPinnedId = (id !== null && id !== infoPinnedId) ? id : null;
