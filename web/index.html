@@ -46,6 +46,9 @@
   }
   /* touch-action: none hands every touch to the page, so one finger pans and
      two fingers pinch instead of the browser scrolling or zooming the page. */
+  body { isolation: isolate; }   /* or its background would lie over the ground */
+  #ground { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; }   /* under the map, see drawGround */
+  #ground[hidden] { display: none; }
   canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
   #status, #gridRef, #themeWarning, #combatBar { font-family: var(--map-font); }
   #status {
@@ -529,7 +532,6 @@
 <div class="m-cap">Low flying</div>
 <div class="m-box">
 <label class="m-row" data-note="For the Low flying map look (the MAP LOOK button). Ground that is less than this far below you is olive, so you see early where it gets close. Something like 50 m fits a helicopter, 300 m a fast jet." data-find="warning height low flying map look close below"><span class="t">Close to the ground<small>olive on the Low flying map look</small></span><select id="lowMarginSelect"><option value="50">50 m (160 ft)</option><option value="100">100 m (330 ft)</option><option value="150">150 m (490 ft)</option><option value="200">200 m (660 ft)</option><option value="300">300 m (980 ft)</option><option value="500">500 m (1640 ft)</option></select></label>
-<div class="m-row" data-note="For the Low flying map look. Calm changes the colors every 1.5 seconds at most while you climb or descend, and sooner when you drop fast. Fast keeps them closer to your altitude. Both fade over." data-find="colors follow you low flying map look calm fast update"><span class="t">Colors follow you<small>on the Low flying map look</small></span><select id="lowPaceSelect" hidden><option value="calm">Calm</option><option value="fast">Fast</option></select><div class="seg" role="group" aria-label="Colors follow you" data-for="lowPaceSelect"><button type="button" data-v="calm">Calm</button><button type="button" data-v="fast">Fast</button></div></div>
 </div>
 <div class="m-cap">Bombs</div>
 <div class="m-box">
@@ -793,6 +795,7 @@
     </div>
   </div>
 </div>
+<canvas id="ground" hidden></canvas>
 <canvas id="map"></canvas>
 
 <script>
@@ -1172,7 +1175,7 @@ const DEFAULT_SETTINGS = {
   // The AI of your own side. Not part of the presets, so a key that switches Combat on and off never brings it back.
   mySide: { ground: true, building: true, ship: true, aircraft: true },
   weapons: { air2air: true, air2ground: true, unlocked: true },
-  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lostShadow: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', lowPace: 'calm', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
+  display: { units: 'game', rotate: 0, textScale: 1.25, showPilotNames: true, realNames: true, darkMode: false, closeOnGameExit: true, fps: 8, sleepWhenHidden: true, textOutline: true, sharpCanvas: true, startMode: 'ask', startIntroSeen: false, showMissileEta: true, fairPlay: false, ringKm: 'all', cueFill: true, cueBrackets: true, cueNumber: true, cueFade: true, cueSteer: true, cueClosing: true, cueCount: true, infoCard: true, lostShadow: true, lastPosition: true, nukeRadius: true, bombImpact: true, pulse: false, threatFocus: true, jamTag: true, jamLine: true, jamMine: true, jamMe: true, jamName: true, jamRadar: true, mapUp: 'north', mapLook: 'normal', lowMargin: '150', menuMovedSeen: false, iconStyle: 'ours', keepScreenOn: true, followKeys: true, measureTool: true, measureHold: 2, statsAfterRound: true, statsWithBoard: true, radarCone: true, radarSweep: false, warnLines: true, warnFaint: true, findLines: true, findBrackets: true },
   overlays: { runwayGuides: true, objectives: true, weaponRange: true, grid: true, rangeRings: false, scaleBar: true },
   // How the switches of a whole list were before it was switched off (trails, radar, range, enemyRadar, jamming).
   groups: {},
@@ -1256,7 +1259,6 @@ function syncDisplayControls() {
   const fpsSel = document.getElementById('fpsSelect');
   if (fpsSel) fpsSel.value = String(settings.display.fps);
   document.getElementById('lowMarginSelect').value = String(settings.display.lowMargin);
-  document.getElementById('lowPaceSelect').value = settings.display.lowPace === 'fast' ? 'fast' : 'calm';
   const holdSel = document.getElementById('measureHoldSelect');
   if (holdSel) holdSel.value = String(settings.display.measureHold);
   const startSel = document.getElementById('startModeSelect');
@@ -2078,10 +2080,6 @@ document.getElementById('startCopy').addEventListener('click', () =>
 
 document.getElementById('lowMarginSelect').addEventListener('change', e => {
   settings.display.lowMargin = e.target.value;
-  saveSettings();
-});
-document.getElementById('lowPaceSelect').addEventListener('change', e => {
-  settings.display.lowPace = e.target.value;
   saveSettings();
 });
 document.getElementById('startModeSelect').addEventListener('change', e => {
@@ -3521,9 +3519,9 @@ const lineTiles = new Map();
 
 // Less than this many meters below you counts as close (MENU > Flying).
 function lowMargin() { return Number(settings.display.lowMargin) || 150; }
-// How often the Low flying colors follow you, in ms: at most every, sooner when you drop fast, and how long they fade over.
-const LOW_PACE = { calm: { every: 1500, dropping: 1000, fade: 500 }, fast: { every: 700, dropping: 700, fade: 400 } };
-function lowPace() { return LOW_PACE[settings.display.lowPace] || LOW_PACE.calm; }
+// Only where the ground can't be drawn by the graphics chip (see drawGround) the Low flying colors change in steps, in ms: at
+// most every, sooner when you drop fast, and how long they fade over.
+const LOW_STEPS = { every: 1500, dropping: 1000, fade: 500 };
 function mapLook() { return LOOKS[settings.display.mapLook] ? settings.display.mapLook : 'normal'; }
 function setMapLook(look) {
   settings.display.mapLook = look;
@@ -3646,7 +3644,7 @@ async function paintLook(look, altitude) {
     if (g !== heights) return;   // another map came in the meantime
     x2d.putImageData(img, 0, 0);
     const other = lookPainted !== look;
-    lookBefore = other || !lookCanvas ? null : { canvas: lookCanvas, edge: lookEdge, at: performance.now(), ms: lowPace().fade };
+    lookBefore = other || !lookCanvas ? null : { canvas: lookCanvas, edge: lookEdge, at: performance.now(), ms: LOW_STEPS.fade };
     lookCanvas = canvas;
     lookPainted = look;
     lookAltitude = altitude;
@@ -3658,6 +3656,155 @@ async function paintLook(look, altitude) {
   } finally {
     lookBusy = false;
   }
+}
+
+// ---- The ground of the Low flying look, colored by the graphics chip on a canvas of its own under the map, which is see-through
+// then. Only what is on the screen, so the colors can crawl up and down the slopes with you instead of changing in steps.
+const groundCanvas = document.getElementById('ground');
+const GROUND_FRAME_MS = 30;                  // while the colors move
+const CRAWL_UP = 1.2, CRAWL_DOWN = 0.35;     // seconds the colors are behind you, less when you drop, so no hill looks lower than you for long
+const CRAWL_SLACK_UP = 8, CRAWL_SLACK_DOWN = 2;   // meters you can bob up and down before they move at all
+const CRAWL_FADE_MS = 500, CRAWL_JUMP = 600;      // a new aircraft somewhere else is not a climb: fade over
+const crawl = { alt: null, target: null, margin: 150, before: null, beforeMargin: 150, fadeAt: -1e9, at: 0 };
+let ground = null, groundBroken = false, groundPaintedAt = 0, groundView = null;
+const GROUND_VERTEX = `#version 300 es
+void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
+const GROUND_PIXEL = `#version 300 es
+precision highp float;
+precision highp int;
+uniform highp isampler2D heights;
+uniform sampler2D shade;
+uniform vec2 center, turn, middle, mapSize;
+uniform float perPixel, alt, margin, altBefore, marginBefore, fade, reach;
+uniform vec3 above, close, below, water, outside;
+out vec4 color;
+float heightAt(vec2 uv) {
+  ivec2 size = textureSize(heights, 0);
+  vec2 f = clamp(uv * vec2(size) - 0.5, vec2(0.0), vec2(size) - 1.001);
+  ivec2 i = ivec2(f);
+  vec2 k = f - vec2(i);
+  vec4 q = vec4(texelFetch(heights, i, 0).r, texelFetch(heights, i + ivec2(1, 0), 0).r, texelFetch(heights, i + ivec2(0, 1), 0).r, texelFetch(heights, i + ivec2(1, 1), 0).r);
+  return mix(mix(q.x, q.y, k.x), mix(q.z, q.w, k.x), k.y);
+}
+vec3 byHeight(float m, float soft, float you, float safe) {
+  return mix(mix(below, close, smoothstep(you - safe - soft, you - safe + soft, m)), above, smoothstep(you - soft, you + soft, m));
+}
+vec3 colorAt(vec2 uv, float m, float soft) {
+  vec3 land = byHeight(m, soft, alt, margin);
+  if (fade < 1.0) land = mix(byHeight(m, soft, altBefore, marginBefore), land, fade);
+  land *= textureLod(shade, uv, 0.0).r * 255.0 / 128.0;
+  return mix(water, land, clamp(m / max(soft, 0.01), 0.0, 1.0));
+}
+void main() {
+  vec2 d = (gl_FragCoord.xy - middle) * perPixel;
+  vec2 world = center + vec2(d.x * turn.x - d.y * turn.y, d.x * turn.y + d.y * turn.x);
+  vec2 uv = vec2(world.x / mapSize.x + 0.5, 0.5 - world.y / mapSize.y), edge = clamp(uv, 0.0, 1.0);
+  float m = heightAt(edge), soft = max(fwidth(m) * 0.75, 0.01);
+  vec2 past = (uv - edge) * mapSize;
+  float far = length(past);
+  if (far <= 0.0) { color = vec4(colorAt(uv, m, soft), 1.0); return; }
+  if (far >= reach) { color = vec4(outside, 1.0); return; }
+  // past the edge the colors there go on, more and more blurred, and fade out, like on the other looks
+  vec2 along = (abs(past.x) > abs(past.y) ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) * far * 0.8 / mapSize;
+  vec3 sum = vec3(0.0);
+  for (int k = -6; k <= 6; k++) { vec2 at = clamp(edge + along * float(k) / 6.0, 0.0, 1.0); sum += colorAt(at, heightAt(at), 1.0); }
+  color = vec4(mix(sum / 13.0, outside, smoothstep(0.0, 1.0, far / reach)), 1.0);
+}`;
+groundCanvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  ground = null;
+  groundBroken = true;
+  if (lookPainted === 'low') lookPainted = '';   // painted the other way until it is back
+});
+groundCanvas.addEventListener('webglcontextrestored', () => { groundBroken = false; });
+
+// Gets the graphics chip ready for these heights. False: this browser can't, or only by calculating it on the processor.
+function groundReady() {
+  if (groundBroken || !heights) return false;
+  if (ground && ground.heights === heights) return true;
+  const gl = groundCanvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  if (!gl) { groundBroken = true; return false; }
+  if (!ground) {
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, GROUND_VERTEX], [gl.FRAGMENT_SHADER, GROUND_PIXEL]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { groundBroken = true; return false; }
+    gl.useProgram(program);
+    ground = { gl, at: {}, textures: [gl.createTexture(), gl.createTexture()], heights: null };
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) { const name = gl.getActiveUniform(program, i).name; ground.at[name] = gl.getUniformLocation(program, name); }
+    gl.uniform1i(ground.at.heights, 0);
+    gl.uniform1i(ground.at.shade, 1);
+    const set = (name, c) => gl.uniform3f(ground.at[name], c[0] / 255, c[1] / 255, c[2] / 255);
+    set('above', LOW_ABOVE); set('close', LOW_CLOSE); set('below', LOW_BELOW); set('water', LOOK_WATER);
+  }
+  const g = heights, load = (unit, filter, ...data) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, ground.textures[unit]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, ...data);
+    for (const [what, value] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, what, value);
+  };
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  load(0, gl.NEAREST, gl.R16I, g.w, g.h, 0, gl.RED_INTEGER, gl.SHORT, g.v);
+  load(1, gl.LINEAR, gl.R8, g.fw, g.fh, 0, gl.RED, gl.UNSIGNED_BYTE, g.shade);
+  if (gl.getError() !== gl.NO_ERROR) { ground = null; groundBroken = true; return false; }
+  const past = g.inland ? LOOK_OUTSIDE : LOOK_WATER;
+  gl.uniform3f(ground.at.outside, past[0] / 255, past[1] / 255, past[2] / 255);
+  gl.uniform2f(ground.at.mapSize, mapInfo.mapSizeX, mapInfo.mapSizeY);
+  gl.uniform1f(ground.at.reach, g.inland ? EDGE_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) : 0);
+  ground.heights = g;
+  return true;
+}
+
+// Moves the colors a little toward your altitude. now is null without an aircraft.
+function crawlTo(now) {
+  const time = performance.now(), dt = Math.min(0.5, (time - crawl.at) / 1000);
+  crawl.at = time;
+  if ((now === null) !== (crawl.alt === null) || (now !== null && Math.abs(now - crawl.alt) > CRAWL_JUMP)) {
+    crawl.before = crawl.alt;
+    crawl.beforeMargin = crawl.margin;
+    crawl.fadeAt = time;
+    crawl.alt = crawl.target = now;
+  }
+  crawl.margin += (lowMargin() - crawl.margin) * (1 - Math.exp(-dt / 0.3));
+  if (Math.abs(lowMargin() - crawl.margin) < 0.5) crawl.margin = lowMargin();
+  if (now === null) return;
+  crawl.target = Math.max(now - CRAWL_SLACK_UP, Math.min(now + CRAWL_SLACK_DOWN, crawl.target));
+  const gap = crawl.target - crawl.alt;
+  crawl.alt = Math.abs(gap) < 0.3 ? crawl.target : crawl.alt + gap * (1 - Math.exp(-dt / (gap > 0 ? CRAWL_UP : CRAWL_DOWN)));
+}
+function crawling() {
+  return groundView !== null && (crawl.alt !== crawl.target || crawl.margin !== lowMargin() || performance.now() - crawl.fadeAt < CRAWL_FADE_MS + 100);
+}
+
+function drawGround(view) {
+  const { gl, at } = ground, dots = Math.min(pixelRatio, 1.5), w = Math.round(viewWidth * dots), h = Math.round(viewHeight * dots);
+  if (groundCanvas.width !== w || groundCanvas.height !== h) { groundCanvas.width = w; groundCanvas.height = h; }
+  if (groundCanvas.style.width !== viewWidth + 'px') groundCanvas.style.width = viewWidth + 'px';
+  if (groundCanvas.style.height !== viewHeight + 'px') groundCanvas.style.height = viewHeight + 'px';
+  const turn = -view.heading * Math.PI / 180, far = 1e6;   // no altitude: everything is far below you
+  gl.viewport(0, 0, w, h);
+  gl.uniform2f(at.middle, w / 2, h / 2);
+  gl.uniform2f(at.center, view.x, view.z);
+  gl.uniform2f(at.turn, Math.cos(turn), Math.sin(turn));
+  gl.uniform1f(at.perPixel, view.scale * viewWidth / w);
+  gl.uniform1f(at.alt, crawl.alt === null ? far : crawl.alt);
+  gl.uniform1f(at.margin, crawl.margin);
+  gl.uniform1f(at.altBefore, crawl.before === null ? far : crawl.before);
+  gl.uniform1f(at.marginBefore, crawl.beforeMargin);
+  gl.uniform1f(at.fade, Math.min(1, (performance.now() - crawl.fadeAt) / CRAWL_FADE_MS));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  groundPaintedAt = performance.now();
+}
+// Between two pictures of the map only the ground moves on, which costs next to nothing.
+function crawlOn() {
+  if (!ground || performance.now() - groundPaintedAt < GROUND_FRAME_MS || !crawling()) return;
+  crawlTo(latest && latest.player ? latest.player.y : null);
+  drawGround(groundView);
 }
 
 // The distance between two height lines in meters, for a picture with this many meters per pixel. Every fifth line is stronger.
@@ -3742,7 +3889,19 @@ function lookFading() {
 // Draws the map in the chosen look. False: not ready yet (or Normal), the normal picture is drawn then.
 function drawLook(rect) {
   const look = mapLook();
-  if (look === 'normal' || !heights || heights.name !== mapInfo.mapName || !lookCanvas || lookPainted === '') return false;
+  if (look === 'normal' || !heights || heights.name !== mapInfo.mapName || lookPainted === '') return false;
+  if (lookPainted === 'low' && groundReady()) {
+    const { x, z } = getViewOrigin();
+    groundView = { x, z, scale, heading: viewHeadingDeg };
+    drawGround(groundView);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);   // the ground shows through
+    ctx.restore();
+    drawLines('low', rect.sx0, rect.sy0, 1 / scale, rect.whole);
+    return true;
+  }
+  if (!lookCanvas) return false;
   const { sx0, sy0, sx1, sy1, whole } = rect, cx = viewWidth / 2, cy = viewHeight / 2, R = Math.hypot(viewWidth, viewHeight) / 2 + 2;
   ctx.fillStyle = rgbStrOf(heights.inland ? LOOK_OUTSIDE : LOOK_WATER);
   ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
@@ -3771,10 +3930,15 @@ canvas.addEventListener('pointerleave', () => { lookMouse = null; });
 function updateLook() {
   const look = mapLook(), here = !!(heights && mapInfo && heights.name === mapInfo.mapName);
   if (look !== 'normal' && mapInfo && !here && !heightsFailed) loadHeights();
-  if (look !== 'normal' && here && !lookBusy) {
+  if (look === 'low' && here && !lookBusy && groundReady()) {
+    const you = latest && latest.player ? latest.player.y : null;
+    if (lookPainted !== 'low') { lookPainted = 'low'; lookCanvas = lookBefore = null; Object.assign(crawl, { alt: you, target: you, margin: lowMargin(), fadeAt: -1e9, at: performance.now() }); }
+    crawlTo(you);
+    lookHadAltitude = you !== null;
+  } else if (look !== 'normal' && here && !lookBusy) {
     const now = latest && latest.player ? latest.player.y : lookAltitude;
     // Dropping fast comes first: with old colors a hill could still look lower than you when it no longer is.
-    const pace = lowPace(), dropped = lookAltitude !== null && now !== null && lookAltitude - now >= Math.min(75, lowMargin() / 2);
+    const pace = LOW_STEPS, dropped = lookAltitude !== null && now !== null && lookAltitude - now >= Math.min(75, lowMargin() / 2);
     const climbed = look === 'low' && now !== null && (lookAltitude === null || Math.abs(now - lookAltitude) >= 15 && performance.now() - lookPaintedAt > (dropped ? pace.dropping : pace.every));
     if (lookPainted !== look || climbed || (look === 'low' && now === null && lookHadAltitude) || (look === 'low' && lookMargin !== lowMargin())) paintLook(look, now).catch(() => { heightsFailed = 'not available'; });
   }
@@ -4645,6 +4809,7 @@ function renderFrame(now) {
     : idleFps;
   const intervalMs = 1000 / fps - 4;
   if (now && now - lastFrameTime < intervalMs) {
+    crawlOn();
     scheduleFrame();
     return;
   }
@@ -4706,7 +4871,9 @@ function draw() {
     placedLabels.push(playerStatBlock(psx, psy).rect);
   }
 
+  groundView = null;
   drawBackground(origin);
+  if (groundCanvas.hidden !== !groundView) groundCanvas.hidden = !groundView;
   if (settings.overlays.grid) drawGrid(cx - origin.x / scale, cy + origin.z / scale);
 
   // Grid ref always reflects your actual position, not wherever you've
