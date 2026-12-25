@@ -529,7 +529,7 @@
 <div class="m-cap">Low flying</div>
 <div class="m-box">
 <label class="m-row" data-note="For the Low flying map look (the MAP LOOK button). Ground that is less than this far below you is olive, so you see early where it gets close. Something like 50 m fits a helicopter, 300 m a fast jet." data-find="warning height low flying map look close below"><span class="t">Close to the ground<small>olive on the Low flying map look</small></span><select id="lowMarginSelect"><option value="50">50 m (160 ft)</option><option value="100">100 m (330 ft)</option><option value="150">150 m (490 ft)</option><option value="200">200 m (660 ft)</option><option value="300">300 m (980 ft)</option><option value="500">500 m (1640 ft)</option></select></label>
-<div class="m-row" data-note="For the Low flying map look. Calm changes the colors every 3 seconds at most while you climb or descend, and sooner when you drop fast. Fast keeps them closer to your altitude. Both fade over." data-find="colors follow you low flying map look calm fast update"><span class="t">Colors follow you<small>on the Low flying map look</small></span><select id="lowPaceSelect" hidden><option value="calm">Calm</option><option value="fast">Fast</option></select><div class="seg" role="group" aria-label="Colors follow you" data-for="lowPaceSelect"><button type="button" data-v="calm">Calm</button><button type="button" data-v="fast">Fast</button></div></div>
+<div class="m-row" data-note="For the Low flying map look. Calm changes the colors every 1.5 seconds at most while you climb or descend, and sooner when you drop fast. Fast keeps them closer to your altitude. Both fade over." data-find="colors follow you low flying map look calm fast update"><span class="t">Colors follow you<small>on the Low flying map look</small></span><select id="lowPaceSelect" hidden><option value="calm">Calm</option><option value="fast">Fast</option></select><div class="seg" role="group" aria-label="Colors follow you" data-for="lowPaceSelect"><button type="button" data-v="calm">Calm</button><button type="button" data-v="fast">Fast</button></div></div>
 </div>
 <div class="m-cap">Bombs</div>
 <div class="m-box">
@@ -3522,7 +3522,7 @@ const lineTiles = new Map();
 // Less than this many meters below you counts as close (MENU > Flying).
 function lowMargin() { return Number(settings.display.lowMargin) || 150; }
 // How often the Low flying colors follow you, in ms: at most every, sooner when you drop fast, and how long they fade over.
-const LOW_PACE = { calm: { every: 3000, dropping: 1300, fade: 1200 }, fast: { every: 700, dropping: 700, fade: 400 } };
+const LOW_PACE = { calm: { every: 1500, dropping: 1000, fade: 500 }, fast: { every: 700, dropping: 700, fade: 400 } };
 function lowPace() { return LOW_PACE[settings.display.lowPace] || LOW_PACE.calm; }
 function mapLook() { return LOOKS[settings.display.mapLook] ? settings.display.mapLook : 'normal'; }
 function setMapLook(look) {
