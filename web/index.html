@@ -3661,6 +3661,7 @@ async function paintLook(look, altitude) {
 // ---- The ground of the Low flying look, colored by the graphics chip on a canvas of its own under the map, which is see-through
 // then. Only what is on the screen, so the colors can crawl up and down the slopes with you instead of changing in steps.
 const groundCanvas = document.getElementById('ground');
+const GROUND_FADE = 0.03;                    // past the edge of the map it is gone after this many map lengths
 const GROUND_FRAME_MS = 30;                  // while the colors move
 const CRAWL_UP = 1.2, CRAWL_DOWN = 0.35;     // seconds the colors are behind you, less when you drop, so no hill looks lower than you for long
 const CRAWL_SLACK_UP = 8, CRAWL_SLACK_DOWN = 2;   // meters you can bob up and down before they move at all
@@ -3702,13 +3703,15 @@ void main() {
   float m = heightAt(edge), soft = max(fwidth(m) * 0.75, 0.01);
   vec2 past = (uv - edge) * mapSize;
   float far = length(past);
-  if (far <= 0.0) { color = vec4(colorAt(uv, m, soft), 1.0); return; }
-  if (far >= reach) { color = vec4(outside, 1.0); return; }
-  // past the edge the colors there go on, more and more blurred, and fade out, like on the other looks
-  vec2 along = (abs(past.x) > abs(past.y) ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) * far * 0.8 / mapSize;
-  vec3 sum = vec3(0.0);
-  for (int k = -6; k <= 6; k++) { vec2 at = clamp(edge + along * float(k) / 6.0, 0.0, 1.0); sum += colorAt(at, heightAt(at), 1.0); }
-  color = vec4(mix(sum / 13.0, outside, smoothstep(0.0, 1.0, far / reach)), 1.0);
+  if (far > 0.0 && far >= reach) { color = vec4(outside, 1.0); return; }
+  vec3 c = colorAt(edge, m, soft);
+  if (reach > 0.0) {
+    // land up to the edge of the map: a short fade that starts a little inside it. Further out the few colors of this look would
+    // only be long smears.
+    vec2 inner = min(edge, 1.0 - edge) * mapSize;
+    c = mix(outside, c, smoothstep(-reach, reach * 0.5, far > 0.0 ? -far : min(inner.x, inner.y)));
+  }
+  color = vec4(c, 1.0);
 }`;
 groundCanvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();
@@ -3755,7 +3758,7 @@ function groundReady() {
   const past = g.inland ? LOOK_OUTSIDE : LOOK_WATER;
   gl.uniform3f(ground.at.outside, past[0] / 255, past[1] / 255, past[2] / 255);
   gl.uniform2f(ground.at.mapSize, mapInfo.mapSizeX, mapInfo.mapSizeY);
-  gl.uniform1f(ground.at.reach, g.inland ? EDGE_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) : 0);
+  gl.uniform1f(ground.at.reach, g.inland ? GROUND_FADE * Math.max(mapInfo.mapSizeX, mapInfo.mapSizeY) : 0);
   ground.heights = g;
   return true;
 }
