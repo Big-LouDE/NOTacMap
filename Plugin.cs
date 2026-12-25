@@ -30,7 +30,7 @@ namespace NOTacMap
 		// It is not part of PluginVersion: BepInEx can only read a plain number there.
 		internal const string BuildLabel = "";
 		// The Nuclear Option version this was last checked with. A game update can break what the map reads until NOTacMap follows.
-		internal const string TestedGameVersion = "0.35";
+		internal const string TestedGameVersion = "0.35.4";
 		// Read once at startup (Application.version can only be used on the main thread, the web server thread reads this copy).
 		internal static string GameVersion = "";
 

@@ -25,7 +25,7 @@ namespace NOTacMap
         public static string ThemeJson = null;
         public const string PluginVersion = "1.6.0";
         public const string BuildLabel = "";
-        public const string TestedGameVersion = "0.35";
+        public const string TestedGameVersion = "0.35.4";
         public static string GameVersion = "0.35.1";
     }
     internal static class UnitIconCapture
